@@ -1,0 +1,42 @@
+info:
+  name: Redefinir Senha Token Invalido - Erro
+  type: http
+  seq: 36
+http:
+  method: POST
+  url: '{{base_url}}/auth/reset-password'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "token": "token-invalido",
+        "password": "{{new_password}}",
+        "passwordConfirmation": "{{new_password}}"
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status esperado: 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+        test("Retorna erro sem JWT", function () {
+          expect(res.getBody().error).to.be.a("string");
+          expect(res.getBody()).not.to.have.property("token");
+        });
+    - type: tests
+      code: |-
+        test("Erro corresponde ao cenário", function () {
+          expect(res.getBody().error).to.equal("Token inválido ou expirado.");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'Cenário negativo: token inválido. Não utiliza o token real recebido por email.'

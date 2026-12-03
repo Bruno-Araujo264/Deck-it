@@ -1,0 +1,16 @@
+name: Autenticacao Local
+variables:
+  - name: base_url
+    value: 'http://localhost:3000/api'
+    enabled: true
+  - name: auth_email
+    value: pessoa@example.com
+    enabled: true
+  - name: registration_password
+    secret: true
+  - name: registration_code
+    secret: true
+  - name: new_password
+    secret: true
+  - name: password_reset_token
+    secret: true

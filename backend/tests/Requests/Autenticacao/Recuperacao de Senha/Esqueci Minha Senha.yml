@@ -1,0 +1,33 @@
+info:
+  name: Esqueci Minha Senha
+  type: http
+  seq: 31
+http:
+  method: POST
+  url: '{{base_url}}/auth/forgot-password'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{auth_email}}"
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: tests
+      code: |
+        test("Status esperado: 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5
+docs: >-
+  Use uma conta já cadastrada. Copie apenas o valor de token do fragmento #token=... do link recebido para a
+  variável secreta password_reset_token. O token expira em 15 minutos e um novo pedido invalida o anterior.

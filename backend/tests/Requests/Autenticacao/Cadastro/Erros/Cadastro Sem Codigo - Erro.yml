@@ -1,0 +1,43 @@
+info:
+  name: Cadastro Sem Codigo - Erro
+  type: http
+  seq: 34
+http:
+  method: POST
+  url: '{{base_url}}/auth/register'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{auth_email}}",
+        "password": "{{registration_password}}",
+        "acceptedTerms": true,
+        "nickname": "PlayerTeste"
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status esperado: 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+        test("Retorna erro sem JWT", function () {
+          expect(res.getBody().error).to.be.a("string");
+          expect(res.getBody()).not.to.have.property("token");
+        });
+    - type: tests
+      code: |-
+        test("Erro corresponde ao cenário", function () {
+          expect(res.getBody().error).to.equal("Código de verificação inválido ou expirado.");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5
+docs: 'Cenário negativo: tenta cadastrar sem identificador e código de confirmação.'

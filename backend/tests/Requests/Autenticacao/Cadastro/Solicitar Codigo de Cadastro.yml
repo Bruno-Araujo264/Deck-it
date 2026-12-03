@@ -1,0 +1,46 @@
+info:
+  name: Solicitar Codigo de Cadastro
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: '{{base_url}}/auth/register/request-code'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{auth_email}}"
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+          bru.setVar("verification_id", res.getBody().verificationId);
+        }
+    - type: tests
+      code: |-
+        test("Retorna desafio sem criar sessão", function () {
+          expect(res.getBody().verificationId).to.match(/^[a-f0-9]{64}$/);
+          expect(res.getBody()).not.to.have.property("token");
+          expect(res.getBody()).not.to.have.property("user");
+        });
+    - type: tests
+      code: |
+        test("Status esperado: 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5
+docs: >-
+  Primeira etapa: use um email acessível ainda não cadastrado. O verification_id é capturado automaticamente
+  na sessão do Bruno. Digite o código recebido no email na variável secreta registration_code. Repetir esta
+  chamada reenvia e invalida o código anterior.
