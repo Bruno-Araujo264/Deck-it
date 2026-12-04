@@ -31,9 +31,10 @@ function deleteStoredValue(key) {
 }
 
 async function request(path, options = {}) {
-  const token = await getStoredValue(TOKEN_KEY);
+  const { authenticated = true, ...fetchOptions } = options;
+  const token = authenticated ? await getStoredValue(TOKEN_KEY) : null;
   const response = await fetch(`${API_URL}${path}`, {
-    ...options,
+    ...fetchOptions,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -52,6 +53,7 @@ async function request(path, options = {}) {
 export async function login(email, password) {
   const body = await request('/auth/login', {
     method: 'POST',
+    authenticated: false,
     body: JSON.stringify({ email, password }),
   });
 
@@ -63,14 +65,17 @@ export async function login(email, password) {
   return body;
 }
 
-export async function register({ nickname, email, password, acceptedTerms }) {
+export async function register({ nickname, email, password, acceptedTerms, verificationId, code }) {
   const body = await request('/auth/register', {
     method: 'POST',
+    authenticated: false,
     body: JSON.stringify({
       nickname,
       email,
       password,
       acceptedTerms,
+      verificationId,
+      code,
     }),
   });
 
@@ -80,6 +85,27 @@ export async function register({ nickname, email, password, acceptedTerms }) {
 
   await setStoredValue(TOKEN_KEY, body.token);
   return body;
+}
+
+export async function requestRegistrationCode(email) {
+  const body = await request('/auth/register/request-code', {
+    method: 'POST', authenticated: false, body: JSON.stringify({ email }),
+  });
+  if (!body?.verificationId) throw new Error('Não foi possível iniciar a confirmação do email.');
+  return body;
+}
+
+export async function forgotPassword(email) {
+  return request('/auth/forgot-password', {
+    method: 'POST', authenticated: false, body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword({ token, password, passwordConfirmation }) {
+  return request('/auth/reset-password', {
+    method: 'POST', authenticated: false,
+    body: JSON.stringify({ token, password, passwordConfirmation }),
+  });
 }
 
 export async function getProfile() {

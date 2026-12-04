@@ -9,7 +9,7 @@ import { colors, radii, sizes, spacing, type } from '../theme';
  * Qualquer prop extra vai para o TextInput.
  */
 const Field = forwardRef(function Field(
-  { label, secure = false, style, containerStyle, ...inputProps },
+  { label, secure = false, showLabel = 'Mostrar senha', hideLabel = 'Ocultar senha', style, containerStyle, ...inputProps },
   ref,
 ) {
   const [visible, setVisible] = useState(false);
@@ -39,7 +39,7 @@ const Field = forwardRef(function Field(
             style={styles.eyeButton}
             onPress={() => setVisible((shown) => !shown)}
             accessibilityRole="button"
-            accessibilityLabel={visible ? 'Ocultar senha' : 'Mostrar senha'}
+            accessibilityLabel={visible ? hideLabel : showLabel}
             hitSlop={6}
           >
             <Text style={styles.eye}>{visible ? '◉' : '◌'}</Text>

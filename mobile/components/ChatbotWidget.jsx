@@ -21,7 +21,7 @@ import { colors, gradients, radii, shadows, sizes, spacing, type } from '../them
 import Logo from './Logo';
 
 /** Telas sem o assistente (antes do login). */
-const HIDDEN_ROUTES = ['/', '/login', '/cadastro'];
+const HIDDEN_ROUTES = ['/', '/login', '/cadastro', '/esqueci-senha', '/redefinir-senha'];
 /** Telas com a barra de abas: o botão sobe para não cobrir a barra. */
 const TAB_ROUTES = ['/home', '/buscar', '/adicionar', '/decks', '/perfil'];
 

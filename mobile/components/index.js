@@ -24,3 +24,4 @@ export { ListGroup, ListRow } from './ListGroup';
 export { default as AddToDeckSheet } from './AddToDeckSheet';
 export { default as ScanCardReveal } from './ScanCardReveal';
 export { default as ChatbotWidget } from './ChatbotWidget';
+export { default as AuthForm, AuthFeedback, authStyles } from './AuthForm';
