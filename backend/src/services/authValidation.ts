@@ -3,11 +3,13 @@ import { z } from 'zod';
 export class AuthInputError extends Error {}
 
 export function passwordResetUrl(): URL {
-  const url = new URL(process.env.PASSWORD_RESET_URL || '');
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
-    throw new Error('PASSWORD_RESET_URL deve ser uma URL HTTPS sem credenciais, query ou fragmento.');
+  try {
+    const url = new URL(process.env.PASSWORD_RESET_URL || '');
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url;
+  } catch {
+    // A URL completa é necessária para montar o link enviado por email.
   }
-  return url;
+  throw new Error('Configure PASSWORD_RESET_URL com uma URL completa iniciada em http:// ou https://.');
 }
 
 export function normalizeEmail(value: unknown): string {

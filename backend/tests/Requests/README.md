@@ -20,6 +20,8 @@ Antes de executar, o backend deve estar ligado, com as migrations aplicadas e `S
 
 O envio agora usa Nodemailer com SMTP do Gmail. As credenciais SMTP ficam somente no `backend/.env`: não devem ser colocadas no ambiente do Bruno, nos headers ou nos corpos das requisições. `auth_email` é o destinatário do teste e pode ser diferente de `SMTP_USER`.
 
+Para recuperação sem domínio, usar `PASSWORD_RESET_URL=http://IP_DO_PC:8081/redefinir-senha` no backend. O frontend web pode ser iniciado com `npx expo start --web` em `mobile`. No Expo Go, também pode colar o link recebido no formulário de redefinição. HTTP e HTTPS são aceitos em qualquer ambiente.
+
 As requisições **Solicitar Codigo de Cadastro**, **Esqueci Minha Senha** e **Redefinir Senha** têm timeout de 30 segundos para acomodar a comunicação SMTP. Os endpoints, os campos enviados e as verificações das respostas continuam os mesmos.
 
 ## Variáveis

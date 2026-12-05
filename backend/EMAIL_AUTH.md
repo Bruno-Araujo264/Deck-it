@@ -18,7 +18,7 @@ SMTP_PORT=465
 SMTP_USER="seuprojeto@gmail.com"
 SMTP_PASS="SENHA_DE_APP_SEM_ESPACOS"
 EMAIL_FROM="Deck-it <seuprojeto@gmail.com>"
-PASSWORD_RESET_URL="https://seu-frontend.com/redefinir-senha"
+PASSWORD_RESET_URL="http://localhost:8081/redefinir-senha"
 ```
 
 `SMTP_USER` é a conta que envia as mensagens. `SMTP_PASS` deve ser a senha de app gerada pelo Google, sem os espaços de apresentação, nunca a senha normal da conta. `EMAIL_FROM` deve usar essa mesma conta ou um alias autorizado no Gmail. As credenciais ficam apenas no backend e não devem ser compartilhadas ou versionadas. `RESEND_API_KEY` não é mais utilizada e pode ser removida do ambiente.
@@ -71,7 +71,7 @@ O código usa gerador criptográfico e é persistido como HMAC-SHA256, com o seg
 
 `POST /api/auth/forgot-password` recebe `{ "email": "pessoa@example.com" }` e envia um link de uso único, válido por 15 minutos, para a conta cadastrada. O banco guarda somente o hash SHA-256 do token aleatório. Um novo pedido substitui o token anterior; falha de envio remove o token emitido.
 
-`PASSWORD_RESET_URL` deve apontar para a rota HTTPS `/redefinir-senha` do frontend publicado. Essa página lê `#token=...` e envia o token no corpo de `POST /api/auth/reset-password`:
+`PASSWORD_RESET_URL` deve ser uma URL completa HTTP ou HTTPS apontando para a rota `/redefinir-senha` do frontend. Não há restrições por ambiente ou rede local. O backend acrescenta o token no fragmento. Essa página lê `#token=...` e envia o token no corpo de `POST /api/auth/reset-password`:
 
 ```json
 {
@@ -86,6 +86,8 @@ O consumo do token e a troca da senha são atômicos. A resposta de sucesso não
 Não foram adicionados limitadores gerais de requisições, uniformização de respostas de autenticação, revogação de sessões ou infraestrutura de logs. A limitação de cinco tentativas pertence exclusivamente ao desafio de cadastro de seis dígitos.
 
 ## Integração do frontend
+
+Para testar sem domínio, executar `npx expo start --web` dentro de `mobile` e configurar `PASSWORD_RESET_URL="http://IP_DO_PC:8081/redefinir-senha"` no `backend/.env`. Reiniciar o backend após alterar o ambiente. No celular, usar o IP do computador, nunca `localhost`, e manter ambos na mesma rede Wi-Fi. O link pode abrir a versão web; no Expo Go, também é possível colar o link recebido na tela de redefinição pelo botão “Já tenho o link de recuperação”.
 
 O link “Esqueceu sua senha?” do login abre `/esqueci-senha`. Após envio, a tela mostra a confirmação, permite reenviar o email ou abrir `/redefinir-senha` para colar o link. A redefinição inclui nova senha, confirmação e retorno ao login após sucesso, sem autenticação automática.
 

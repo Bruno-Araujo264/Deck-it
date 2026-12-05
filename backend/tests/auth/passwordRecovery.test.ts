@@ -49,10 +49,16 @@ describe('Recuperação segura de senha', () => {
     expect(reset.deleteMany).toHaveBeenLastCalledWith({ where: { tokenHash: expect.stringMatching(/^[a-f0-9]{64}$/) } });
   });
 
-  it('recusa URL de recuperação sem HTTPS', async () => {
-    process.env.PASSWORD_RESET_URL = 'http://evil.example/reset';
+  it('recusa endereço incompleto antes de gerar o token', async () => {
+    process.env.PASSWORD_RESET_URL = '/redefinir-senha';
     await expect(new AuthService().forgotPassword('user@example.com')).rejects.toThrow();
     expect(reset.create).not.toHaveBeenCalled();
+  });
+
+  it('envia recuperação com URL HTTP do projeto acadêmico', async () => {
+    process.env.PASSWORD_RESET_URL = 'http://192.168.0.10:8081/redefinir-senha';
+    await new AuthService().forgotPassword('user@example.com');
+    expect(sendPasswordReset).toHaveBeenCalledWith('user@example.com', expect.any(String));
   });
 
   it.each([null, { userId: 1, expiresAt: new Date(0) }])('recusa token inválido ou expirado', async (record) => {
