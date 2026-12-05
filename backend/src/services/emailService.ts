@@ -1,26 +1,49 @@
 import { z } from 'zod';
+import nodemailer, { type Transporter, type SMTPSentMessageInfo, type SMTPTransportOptions } from 'nodemailer';
 import { passwordResetUrl } from './authValidation.js';
+
+const smtpConfigSchema = z.object({
+  host: z.string().trim().min(1).regex(/^[a-zA-Z0-9.-]+$/),
+  port: z.number().int().min(1).max(65535),
+  user: z.email(),
+  pass: z.string().min(1).refine((value) => value.trim().length > 0),
+});
 
 /** Emails transacionais: nunca incluir senha, CPF ou dados de perfil. */
 export class EmailService {
+  private transporter: Transporter<SMTPSentMessageInfo, SMTPTransportOptions> | undefined;
+
   private async send(to: string, subject: string, text: string): Promise<void> {
-    const key = process.env.RESEND_API_KEY;
-    const from = process.env.EMAIL_FROM;
-    if (!key || !from || /[\r\n]/.test(from) || !z.email().safeParse(to).success) {
+    const parsed = smtpConfigSchema.safeParse({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT),
+      user: process.env.SMTP_USER?.trim(),
+      pass: process.env.SMTP_PASS,
+    });
+    const from = process.env.EMAIL_FROM?.trim();
+    const fromAddress = from?.match(/^[^<>]+<([^<>]+)>$/)?.[1]?.trim() ?? from;
+    if (!parsed.success || !from || /[\r\n]/.test(from) || !z.email().safeParse(fromAddress).success || !z.email().safeParse(to).success) {
       throw new Error('Configuração de email inválida.');
     }
     try {
-      const response = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from, to: [to], subject, text }),
-        signal: AbortSignal.timeout(2500),
-        redirect: 'error',
+      const config = parsed.data;
+      this.transporter ??= nodemailer.createTransport({
+        host: config.host,
+        port: config.port,
+        secure: config.port === 465,
+        requireTLS: config.port !== 465,
+        auth: { user: config.user, pass: config.pass },
+        tls: { minVersion: 'TLSv1.2', rejectUnauthorized: true },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+        disableFileAccess: true,
+        disableUrlAccess: true,
       });
-      if (!response.ok) throw new Error('Email delivery failed');
-      await response.body?.cancel();
+      const result = await this.transporter.sendMail({ from, to, subject, text });
+      if (!result.accepted?.length || result.rejected?.length) throw new Error('Email delivery failed');
     } catch {
-      // Não propagar respostas do provedor, destinatário, chave ou token.
+      // Não propagar credenciais ou respostas detalhadas do servidor SMTP.
       throw new Error('Não foi possível enviar o email.');
     }
   }

@@ -4,7 +4,26 @@ O backend mantém a organização routes → controllers → services → Prisma
 
 ## Configuração
 
-Configurar `DATABASE_URL`, `JWT_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` e `PASSWORD_RESET_URL` conforme `.env.example`. O envio usa a API HTTPS do Resend, com domínio remetente verificado e timeout de 2,5 segundos. Não há envio simulado em produção.
+Configurar `DATABASE_URL`, `JWT_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` e `PASSWORD_RESET_URL` conforme `.env.example`. O envio usa Nodemailer com SMTP autenticado. Para o projeto acadêmico, uma conta Gmail permite enviar sem comprar domínio. Não há envio simulado em produção.
+
+### Configurar Gmail
+
+1. Usar uma conta Gmail do projeto e ativar a verificação em duas etapas.
+2. Gerar uma senha de app em [Senhas de app do Google](https://myaccount.google.com/apppasswords). Algumas contas institucionais ou com Proteção Avançada podem não disponibilizar essa opção.
+3. Preencher o arquivo `backend/.env`:
+
+```env
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT=465
+SMTP_USER="seuprojeto@gmail.com"
+SMTP_PASS="SENHA_DE_APP_SEM_ESPACOS"
+EMAIL_FROM="Deck-it <seuprojeto@gmail.com>"
+PASSWORD_RESET_URL="https://seu-frontend.com/redefinir-senha"
+```
+
+`SMTP_USER` é a conta que envia as mensagens. `SMTP_PASS` deve ser a senha de app gerada pelo Google, sem os espaços de apresentação, nunca a senha normal da conta. `EMAIL_FROM` deve usar essa mesma conta ou um alias autorizado no Gmail. As credenciais ficam apenas no backend e não devem ser compartilhadas ou versionadas. `RESEND_API_KEY` não é mais utilizada e pode ser removida do ambiente.
+
+A porta 465 usa TLS desde a conexão. Se optar pela porta 587, a implementação exige STARTTLS antes da autenticação. A validação de certificado permanece habilitada. O transportador é reutilizado por instância; reiniciar o backend depois de alterar a configuração. Há timeouts de conexão/saudação de 10 segundos e de inatividade de 15 segundos. Gmail aplica limites e controles de abuso próprios; não é um serviço de envio ilimitado.
 
 Antes de iniciar o backend, executar `npx prisma generate` e `npx prisma migrate deploy`. As migrations adicionam `password_reset_tokens` e `registration_verifications`. Elas não foram aplicadas a um banco nesta implementação.
 
@@ -86,4 +105,4 @@ npx prisma validate
 
 Os testes substituem o envio de emails e o acesso ao banco. O envio real e as migrations precisam ser validados em homologação com banco e domínio configurados.
 
-Referências: [OWASP Email Verification](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html), [OWASP Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), [API Resend](https://resend.com/docs/api-reference/emails/send-email).
+Referências: [OWASP Email Verification](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html), [OWASP Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), [Nodemailer SMTP](https://nodemailer.com/smtp), [Senhas de app do Google](https://support.google.com/accounts/answer/185833?hl=pt-BR).

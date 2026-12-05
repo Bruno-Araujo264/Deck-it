@@ -16,7 +16,11 @@ Abra a coleção desta pasta pelo `opencollection.yml` e selecione o ambiente **
 
 O arquivo da coleção e a pasta `environments` permanecem na raiz. URLs, corpos, autenticação e scripts das requisições foram preservados.
 
-Antes de executar, o backend deve estar ligado, com as migrations aplicadas e `RESEND_API_KEY`, `EMAIL_FROM`, `PASSWORD_RESET_URL` e `JWT_SECRET` configurados.
+Antes de executar, o backend deve estar ligado, com as migrations aplicadas e `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `PASSWORD_RESET_URL` e `JWT_SECRET` configurados. Para Gmail, use uma senha de app em `SMTP_PASS` e a mesma conta de `SMTP_USER` no remetente `EMAIL_FROM`.
+
+O envio agora usa Nodemailer com SMTP do Gmail. As credenciais SMTP ficam somente no `backend/.env`: não devem ser colocadas no ambiente do Bruno, nos headers ou nos corpos das requisições. `auth_email` é o destinatário do teste e pode ser diferente de `SMTP_USER`.
+
+As requisições **Solicitar Codigo de Cadastro**, **Esqueci Minha Senha** e **Redefinir Senha** têm timeout de 30 segundos para acomodar a comunicação SMTP. Os endpoints, os campos enviados e as verificações das respostas continuam os mesmos.
 
 ## Variáveis
 
