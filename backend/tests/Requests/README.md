@@ -28,7 +28,7 @@ No ambiente do Bruno, ajuste `auth_email` para um email seu, que ainda não este
 
 | Variável | Conteúdo |
 | --- | --- |
-| `registration_password` | Senha inicial, com pelo menos 15 caracteres e no máximo 72 bytes UTF-8 |
+| `registration_password` | Senha inicial, com pelo menos 6 caracteres e no máximo 72 bytes UTF-8 |
 | `registration_code` | Código de seis dígitos recebido por email, incluindo zeros à esquerda |
 | `new_password` | Nova senha, com as mesmas regras e diferente da senha inicial |
 | `password_reset_token` | Somente o valor depois de `#token=` no link de recuperação |

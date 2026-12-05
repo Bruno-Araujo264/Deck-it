@@ -65,7 +65,7 @@ O código de seis dígitos é enviado somente por email. O identificador deve se
 
 Resposta `201` mantém o contrato existente: mensagem de sucesso, `user` e `token`. Dados inválidos, código ausente/incorreto/expirado, email ou CPF já cadastrados retornam `400` no padrão dos controllers existentes. Contas existentes continuam funcionando. No mobile, a tela `cadastro` integra as duas chamadas: dados e confirmação do código, com opção de reenviar ou editar o email. Senha e desafio ficam somente no estado da tela até a conclusão.
 
-O código usa gerador criptográfico e é persistido como HMAC-SHA256, com o segredo JWT existente e vínculo a email/identificador. O valor original não é salvo no banco. Emails não incluem senha, CPF ou nickname. Novas senhas usam bcrypt com custo 12, mínimo de 15 caracteres e máximo de 72 bytes UTF-8; login de contas existentes permanece disponível.
+O código usa gerador criptográfico e é persistido como HMAC-SHA256, com o segredo JWT existente e vínculo a email/identificador. O valor original não é salvo no banco. Emails não incluem senha, CPF ou nickname. Novas senhas usam bcrypt com custo 12, mínimo de 6 caracteres e máximo de 72 bytes UTF-8; login de contas existentes permanece disponível.
 
 ## Recuperação de senha
 

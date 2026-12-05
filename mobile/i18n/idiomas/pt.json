@@ -185,8 +185,8 @@
         "resetDone": "Sua senha foi alterada. Entre com a nova senha.",
         "showLink": "Mostrar link de recuperação",
         "hideLink": "Ocultar link de recuperação",
-        "passwordHint": "Crie uma senha com pelo menos 15 caracteres. Uma frase com algumas palavras pode ser mais fácil de lembrar.",
-        "passwordTooShort": "Sua senha precisa ter pelo menos 15 caracteres.",
+        "passwordHint": "Crie uma senha com pelo menos 6 caracteres.",
+        "passwordTooShort": "Sua senha precisa ter pelo menos 6 caracteres.",
         "passwordTooLong": "Essa senha ficou longa demais. Tente uma versão um pouco mais curta."
     }
 }

@@ -3,7 +3,7 @@ export function isValidEmail(value) {
 }
 
 export function getPasswordError(value) {
-  if (typeof value !== 'string' || Array.from(value).length < 15) return 'passwordTooShort';
+  if (typeof value !== 'string' || Array.from(value).length < 6) return 'passwordTooShort';
   const bytes = Array.from(value).reduce((sum, character) => {
     const point = character.codePointAt(0);
     return sum + (point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4);

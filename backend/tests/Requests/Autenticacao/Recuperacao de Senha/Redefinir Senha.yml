@@ -37,5 +37,5 @@ settings:
   followRedirects: true
   maxRedirects: 5
 docs: >-
-  Execute após Esqueci Minha Senha e preencha password_reset_token. A senha precisa de pelo menos 15
+  Execute após Esqueci Minha Senha e preencha password_reset_token. A senha precisa de pelo menos 6
   caracteres e no máximo 72 bytes UTF-8. O sucesso consome o token. Depois execute Login Apos Redefinir Senha.

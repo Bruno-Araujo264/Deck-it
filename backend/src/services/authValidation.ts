@@ -17,8 +17,8 @@ export function normalizeEmail(value: unknown): string {
 }
 
 export function validatePassword(value: unknown): asserts value is string {
-  // Aplicação sem MFA: mínimo de 15 caracteres; bcrypt limita a entrada a 72 bytes.
-  if (typeof value !== 'string' || Array.from(value).length < 15 || Buffer.byteLength(value, 'utf8') > 72) {
-    throw new AuthInputError('A senha deve ter pelo menos 15 caracteres e no máximo 72 bytes.');
+  // Política do projeto: mínimo de 6 caracteres; bcrypt limita a entrada a 72 bytes.
+  if (typeof value !== 'string' || Array.from(value).length < 6 || Buffer.byteLength(value, 'utf8') > 72) {
+    throw new AuthInputError('A senha deve ter pelo menos 6 caracteres e no máximo 72 bytes.');
   }
 }

@@ -6,6 +6,9 @@ test('distingue senha curta de senha longa para orientar o usuário sem termos t
   assert.equal(getPasswordError('curta'), 'passwordTooShort');
   assert.equal(getPasswordError('á'.repeat(37)), 'passwordTooLong');
   assert.equal(getPasswordError('UmaSenhaLonga123!'), '');
+  assert.equal(getPasswordError('123456'), '');
+  assert.equal(isValidPassword('12345'), false);
+  assert.equal(isValidPassword('123456'), true);
 });
 
 test('valida email e senha de acordo com o backend, inclusive limite UTF-8 do bcrypt', () => {

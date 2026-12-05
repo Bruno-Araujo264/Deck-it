@@ -185,8 +185,8 @@
         "resetDone": "Your password was changed. Log in with your new password.",
         "showLink": "Show recovery link",
         "hideLink": "Hide recovery link",
-        "passwordHint": "Create a password with at least 15 characters. A phrase with a few words can be easier to remember.",
-        "passwordTooShort": "Your password needs at least 15 characters.",
+        "passwordHint": "Create a password with at least 6 characters.",
+        "passwordTooShort": "Your password needs at least 6 characters.",
         "passwordTooLong": "This password is too long. Try a slightly shorter version."
     }
 }
