@@ -12,7 +12,8 @@ http:
     type: json
     data: |-
       {
-        "token": "{{password_reset_token}}",
+        "verificationId": "{{recovery_verification_id}}",
+        "code": "{{recovery_code}}",
         "password": "{{new_password}}",
         "passwordConfirmation": "{{new_password}}-diferente"
       }
@@ -39,6 +40,4 @@ settings:
   timeout: 10000
   followRedirects: true
   maxRedirects: 5
-docs: >-
-  Cenário negativo: confirmação diferente deve falhar antes de consultar ou consumir o token. Pode executar
-  antes da redefinição válida.
+docs: Confirmação diferente deve retornar 400 sem consumir o código de recuperação.

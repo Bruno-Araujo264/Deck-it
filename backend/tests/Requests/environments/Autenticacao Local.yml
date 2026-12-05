@@ -12,5 +12,5 @@ variables:
     secret: true
   - name: new_password
     secret: true
-  - name: password_reset_token
+  - name: recovery_code
     secret: true

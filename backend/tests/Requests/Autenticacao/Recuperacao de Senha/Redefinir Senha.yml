@@ -12,7 +12,8 @@ http:
     type: json
     data: |-
       {
-        "token": "{{password_reset_token}}",
+        "verificationId": "{{recovery_verification_id}}",
+        "code": "{{recovery_code}}",
         "password": "{{new_password}}",
         "passwordConfirmation": "{{new_password}}"
       }
@@ -37,5 +38,6 @@ settings:
   followRedirects: true
   maxRedirects: 5
 docs: >-
-  Execute após Esqueci Minha Senha e preencha password_reset_token. A senha precisa de pelo menos 6
-  caracteres e no máximo 72 bytes UTF-8. O sucesso consome o token. Depois execute Login Apos Redefinir Senha.
+  Execute após Esqueci Minha Senha e preencha recovery_code com os seis dígitos do email, preservando zeros à
+  esquerda. A senha deve ter no mínimo 6 caracteres. O código é consumido no sucesso. Não é necessário link,
+  domínio ou PASSWORD_RESET_URL.

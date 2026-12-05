@@ -49,14 +49,14 @@ describe('Integração do cliente mobile com as rotas do backend', () => {
     expect(stored).toEqual([['deck-it-token', 'confirmed-jwt']]);
   });
 
-  it('solicita recuperação e envia token, nova senha e confirmação sem criar sessão', async () => {
-    const forgot = jest.spyOn(AuthService.prototype, 'forgotPassword').mockResolvedValue();
+  it('solicita recuperação e envia código, nova senha e confirmação sem criar sessão', async () => {
+    const forgot = jest.spyOn(AuthService.prototype, 'forgotPassword').mockResolvedValue({ verificationId: 'b'.repeat(64) });
     const reset = jest.spyOn(AuthService.prototype, 'resetPassword').mockResolvedValue();
     const { api, stored } = await mobileClient();
-    await api.forgotPassword('user@example.com');
-    await api.resetPassword({ token: 'b'.repeat(64), password: 'OutraSenhaLonga123!', passwordConfirmation: 'OutraSenhaLonga123!' });
+    const challenge = await api.forgotPassword('user@example.com');
+    await api.resetPassword({ verificationId: challenge.verificationId, code: '012345', password: 'OutraSenhaLonga123!', passwordConfirmation: 'OutraSenhaLonga123!' });
     expect(forgot).toHaveBeenCalledWith('user@example.com');
-    expect(reset).toHaveBeenCalledWith('b'.repeat(64), 'OutraSenhaLonga123!', 'OutraSenhaLonga123!');
+    expect(reset).toHaveBeenCalledWith('b'.repeat(64), '012345', 'OutraSenhaLonga123!', 'OutraSenhaLonga123!');
     expect(stored).toEqual([]);
   });
 

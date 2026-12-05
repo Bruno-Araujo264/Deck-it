@@ -13,7 +13,7 @@ describe('EmailService via SMTP', () => {
     process.env.SMTP_USER = 'deckit@gmail.com';
     process.env.SMTP_PASS = 'test-app-password';
     process.env.EMAIL_FROM = 'Deck-it <deckit@gmail.com>';
-    process.env.PASSWORD_RESET_URL = 'https://deckit.example/redefinir-senha';
+    delete process.env.PASSWORD_RESET_URL;
     sendMail.mockResolvedValue({ accepted: ['user@example.com'], rejected: [] });
   });
 
@@ -48,11 +48,12 @@ describe('EmailService via SMTP', () => {
     expect(sendMail.mock.calls[1]![0].subject).toBe('Sua senha foi alterada — Deck-it');
   });
 
-  it('envia link somente para URL configurada com token no fragmento', async () => {
-    await new EmailService().sendPasswordReset('user@example.com', 'a'.repeat(64));
+  it('envia código de recuperação sem URL ou domínio do frontend', async () => {
+    await new EmailService().sendPasswordResetCode('user@example.com', '012345');
     const message = sendMail.mock.calls[0]![0];
-    expect(message.text).toContain('https://deckit.example/redefinir-senha#token=' + 'a'.repeat(64));
-    expect(message.text).toContain('15 minutos');
+    expect(message.text).toContain('012345');
+    expect(message.text).toContain('10 minutos');
+    expect(message.text).not.toContain('http');
     expect(message.html).toBeUndefined();
   });
 

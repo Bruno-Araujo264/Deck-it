@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import nodemailer, { type Transporter, type SMTPSentMessageInfo, type SMTPTransportOptions } from 'nodemailer';
-import { passwordResetUrl } from './authValidation.js';
 
 const smtpConfigSchema = z.object({
   host: z.string().trim().min(1).regex(/^[a-zA-Z0-9.-]+$/),
@@ -53,12 +52,9 @@ export class EmailService {
       `Seu código de cadastro no Deck-it é: ${code}\nDigite este código para concluir seu cadastro. Ele expira em 10 minutos e só pode ser usado uma vez. Não compartilhe este código. Se você não solicitou o cadastro, ignore este email.`);
   }
 
-  async sendPasswordReset(email: string, token: string): Promise<void> {
-    const url = passwordResetUrl();
-    // Fragmento evita exposição do token em logs de acesso e no Referer.
-    url.hash = new URLSearchParams({ token }).toString();
+  async sendPasswordResetCode(email: string, code: string): Promise<void> {
     await this.send(email, 'Recuperação de senha — Deck-it',
-      `Para redefinir sua senha, acesse: ${url.toString()}\nO link é de uso único e expira em 15 minutos. Se você não solicitou esta alteração, ignore este email. Nunca compartilhe este link.`);
+      `Seu código de recuperação de senha do Deck-it é: ${code}\nDigite este código no aplicativo junto com sua nova senha. Ele expira em 10 minutos e só pode ser usado uma vez. Não compartilhe este código. Se você não solicitou esta alteração, ignore este email.`);
   }
 
   async sendPasswordChanged(email: string): Promise<void> {

@@ -1,5 +1,5 @@
 info:
-  name: Redefinir Senha Token Invalido - Erro
+  name: Redefinir Senha Codigo Invalido - Erro
   type: http
   seq: 36
 http:
@@ -12,7 +12,8 @@ http:
     type: json
     data: |-
       {
-        "token": "token-invalido",
+        "verificationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "code": "invalido",
         "password": "{{new_password}}",
         "passwordConfirmation": "{{new_password}}"
       }
@@ -32,11 +33,11 @@ runtime:
     - type: tests
       code: |-
         test("Erro corresponde ao cenário", function () {
-          expect(res.getBody().error).to.equal("Token inválido ou expirado.");
+          expect(res.getBody().error).to.equal("Código de recuperação inválido ou expirado.");
         });
 settings:
   encodeUrl: true
   timeout: 10000
   followRedirects: true
   maxRedirects: 5
-docs: 'Cenário negativo: token inválido. Não utiliza o token real recebido por email.'
+docs: Código em formato inválido retorna 400 sem consumir o desafio verdadeiro.

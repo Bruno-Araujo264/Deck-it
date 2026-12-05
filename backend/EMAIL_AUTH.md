@@ -4,7 +4,7 @@ O backend mantém a organização routes → controllers → services → Prisma
 
 ## Configuração
 
-Configurar `DATABASE_URL`, `JWT_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` e `PASSWORD_RESET_URL` conforme `.env.example`. O envio usa Nodemailer com SMTP autenticado. Para o projeto acadêmico, uma conta Gmail permite enviar sem comprar domínio. Não há envio simulado em produção.
+Configurar `DATABASE_URL`, `JWT_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` conforme `.env.example`. O envio usa Nodemailer com SMTP autenticado. Para o projeto acadêmico, uma conta Gmail permite enviar sem comprar domínio. Não há envio simulado em produção.
 
 ### Configurar Gmail
 
@@ -18,14 +18,13 @@ SMTP_PORT=465
 SMTP_USER="seuprojeto@gmail.com"
 SMTP_PASS="SENHA_DE_APP_SEM_ESPACOS"
 EMAIL_FROM="Deck-it <seuprojeto@gmail.com>"
-PASSWORD_RESET_URL="http://localhost:8081/redefinir-senha"
 ```
 
 `SMTP_USER` é a conta que envia as mensagens. `SMTP_PASS` deve ser a senha de app gerada pelo Google, sem os espaços de apresentação, nunca a senha normal da conta. `EMAIL_FROM` deve usar essa mesma conta ou um alias autorizado no Gmail. As credenciais ficam apenas no backend e não devem ser compartilhadas ou versionadas. `RESEND_API_KEY` não é mais utilizada e pode ser removida do ambiente.
 
 A porta 465 usa TLS desde a conexão. Se optar pela porta 587, a implementação exige STARTTLS antes da autenticação. A validação de certificado permanece habilitada. O transportador é reutilizado por instância; reiniciar o backend depois de alterar a configuração. Há timeouts de conexão/saudação de 10 segundos e de inatividade de 15 segundos. Gmail aplica limites e controles de abuso próprios; não é um serviço de envio ilimitado.
 
-Antes de iniciar o backend, executar `npx prisma generate` e `npx prisma migrate deploy`. As migrations adicionam `password_reset_tokens` e `registration_verifications`. Elas não foram aplicadas a um banco nesta implementação.
+Antes de iniciar o backend, executar `npx prisma generate` e `npx prisma migrate deploy`. As migrations adicionam `password_reset_tokens` e `registration_verifications`. A migration `20261205180000_password_recovery_codes` adiciona `verification_id` e `attempts` à tabela de recuperação existente. Execute `npx prisma migrate deploy` e `npx prisma generate` ao atualizar o projeto. As migrations não foram aplicadas a um banco nesta implementação.
 
 Agendar `npm run auth:cleanup` a cada hora para excluir tokens e desafios expirados. A validade é verificada mesmo se a limpeza não executar. Os registros de confirmação guardam apenas o email e os dados necessários à verificação, durante o fluxo temporário.
 
@@ -67,35 +66,34 @@ Resposta `201` mantém o contrato existente: mensagem de sucesso, `user` e `toke
 
 O código usa gerador criptográfico e é persistido como HMAC-SHA256, com o segredo JWT existente e vínculo a email/identificador. O valor original não é salvo no banco. Emails não incluem senha, CPF ou nickname. Novas senhas usam bcrypt com custo 12, mínimo de 6 caracteres e máximo de 72 bytes UTF-8; login de contas existentes permanece disponível.
 
-## Recuperação de senha
+## Recuperação de senha por código
 
-`POST /api/auth/forgot-password` recebe `{ "email": "pessoa@example.com" }` e envia um link de uso único, válido por 15 minutos, para a conta cadastrada. O banco guarda somente o hash SHA-256 do token aleatório. Um novo pedido substitui o token anterior; falha de envio remove o token emitido.
+`POST /api/auth/forgot-password` recebe `{ "email": "pessoa@example.com" }` e envia um código de seis dígitos por email. Retorna `200` com `message` e `verificationId`; o código não é retornado pela API.
 
-`PASSWORD_RESET_URL` deve ser uma URL completa HTTP ou HTTPS apontando para a rota `/redefinir-senha` do frontend. Não há restrições por ambiente ou rede local. O backend acrescenta o token no fragmento. Essa página lê `#token=...` e envia o token no corpo de `POST /api/auth/reset-password`:
+O código expira em 10 minutos, permite até cinco tentativas e é de uso único. O reenvio substitui o desafio anterior. O banco guarda somente um HMAC-SHA256 vinculado ao identificador, ao email e à finalidade de recuperação. A coluna legada `token_hash` da tabela `password_reset_tokens` passa a guardar esse HMAC. Um código de cadastro não pode ser usado na recuperação.
+
+`POST /api/auth/reset-password` recebe:
 
 ```json
 {
-  "token": "token hexadecimal de 64 caracteres",
-  "password": "uma frase secreta longa",
-  "passwordConfirmation": "uma frase secreta longa"
+  "verificationId": "identificador recebido ao solicitar o código",
+  "code": "012345",
+  "password": "senha6",
+  "passwordConfirmation": "senha6"
 }
 ```
 
-O consumo do token e a troca da senha são atômicos. A resposta de sucesso não inclui JWT. O usuário recebe uma notificação de alteração da senha; falha dessa notificação não desfaz a troca. As sessões existentes mantêm o comportamento anterior do projeto.
+O consumo do código e a troca de senha ocorrem na mesma transação. Código incorreto contabiliza uma tentativa sem alterar a senha; desafio expirado, já consumido ou com tentativas esgotadas é recusado. Falha de envio SMTP remove apenas o desafio correspondente. A resposta de sucesso não inclui JWT. Uma notificação de alteração de senha é enviada; a política de sessões permanece a do projeto.
 
-Não foram adicionados limitadores gerais de requisições, uniformização de respostas de autenticação, revogação de sessões ou infraestrutura de logs. A limitação de cinco tentativas pertence exclusivamente ao desafio de cadastro de seis dígitos.
+A nova migration mantém os registros antigos sem identificador, que não podem ser usados no novo fluxo e são removidos pela limpeza após expirar. Links de recuperação antigos deixam de ser aceitos. `PASSWORD_RESET_URL` não é mais usada e pode ser removida do ambiente.
 
 ## Integração do frontend
 
-Para testar sem domínio, executar `npx expo start --web` dentro de `mobile` e configurar `PASSWORD_RESET_URL="http://IP_DO_PC:8081/redefinir-senha"` no `backend/.env`. Reiniciar o backend após alterar o ambiente. No celular, usar o IP do computador, nunca `localhost`, e manter ambos na mesma rede Wi-Fi. O link pode abrir a versão web; no Expo Go, também é possível colar o link recebido na tela de redefinição pelo botão “Já tenho o link de recuperação”.
+O acesso “Esqueceu sua senha?” no login abre `/esqueci-senha`. Na primeira etapa o usuário informa o email; na segunda, digita o código recebido e a nova senha com confirmação. É possível reenviar o código ou voltar para corrigir o email. Após sucesso, retorna ao login sem autenticação automática. A rota antiga `/redefinir-senha` redireciona para esse fluxo.
 
-O link “Esqueceu sua senha?” do login abre `/esqueci-senha`. Após envio, a tela mostra a confirmação, permite reenviar o email ou abrir `/redefinir-senha` para colar o link. A redefinição inclui nova senha, confirmação e retorno ao login após sucesso, sem autenticação automática.
+A recuperação funciona dentro do Expo Go, sem abrir navegador, configurar domínio ou receber deep link. Senha, código e identificador ficam somente no estado da tela. Configurar `EXPO_PUBLIC_API_URL` em `mobile/.env` com a URL acessível do backend, incluindo `/api`; no celular físico, usar o IP do computador na mesma rede Wi-Fi, não localhost.
 
-Configurar `EXPO_PUBLIC_API_URL` em `mobile/.env` com a URL acessível do backend, incluindo `/api`, e reiniciar o Expo após alterar essa variável. Em aparelho físico, `localhost` é o próprio aparelho; usar o IP do computador ou a URL de homologação. No emulador Android, a máquina host normalmente é acessível por `10.0.2.2`.
-
-Para receber links HTTPS diretamente no app nativo, a infraestrutura precisa configurar Universal Links/App Links para o domínio publicado. O esquema existente `deck-it` também pode abrir a rota de redefinição. Enquanto a associação de domínio não estiver configurada, o usuário pode concluir pelo frontend web ou colar o link recebido na tela do app. O formulário não coloca senhas em parâmetros de navegação nem salva códigos em armazenamento persistente.
-
-As novas telas reutilizam os componentes e tokens de tema do projeto, têm mensagens PT/EN, validação de campos, estados de carregamento e bloqueio de envio duplicado. Os testes do mobile são executados com `npm test` dentro da pasta `mobile`.
+As telas reutilizam os componentes e tokens de tema do projeto, com mensagens PT/EN e estados de carregamento. Os testes do mobile são executados com `npm test` dentro de `mobile`.
 
 ## Testes
 

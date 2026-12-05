@@ -1,9 +1,9 @@
 import prisma from '../db/client.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { EmailService } from './emailService.js';
-import { AuthInputError, normalizeEmail, validatePassword, passwordResetUrl } from './authValidation.js';
+import { AuthInputError, normalizeEmail, validatePassword } from './authValidation.js';
 import { z } from 'zod';
 
 export class AuthService {
@@ -150,47 +150,49 @@ export class AuthService {
     };
   }
 
-  public async forgotPassword(email: string): Promise<void> {
+  public async forgotPassword(email: string) {
     email = normalizeEmail(email);
-    passwordResetUrl(); // Configuração confiável; nunca usar Host/Origin da requisição.
-    const token = randomBytes(32).toString('hex');
-    const tokenHash = createHash('sha256').update(token).digest('hex');
-    const now = new Date();
-    const recipient = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({ where: { email }, select: { id: true, email: true, passwordHash: true } });
-      if (!user?.passwordHash) throw new AuthInputError('Usuário não encontrado.');
-      await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
-      await tx.passwordResetToken.create({ data: {
-        userId: user.id, tokenHash, expiresAt: new Date(now.getTime() + 15 * 60000),
-      } });
-      return user.email;
-    });
-    if (recipient) {
-      try {
-        await this.emailService.sendPasswordReset(recipient, token);
-      } catch {
-        await prisma.passwordResetToken.deleteMany({ where: { tokenHash } });
-        throw new Error('Não foi possível enviar o email de recuperação.');
-      }
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, passwordHash: true } });
+    if (!user?.passwordHash) throw new AuthInputError('Usuário não encontrado.');
+    const verificationId = randomBytes(32).toString('hex');
+    const code = randomInt(0, 1000000).toString().padStart(6, '0');
+    // Separação de finalidade: um código de cadastro não autoriza recuperar senha.
+    const tokenHash = this.verificationHash(`password-reset:${verificationId}`, user.email, code);
+    const data = { userId: user.id, verificationId, tokenHash, attempts: 0, expiresAt: new Date(Date.now() + 10 * 60000) };
+    await prisma.passwordResetToken.upsert({ where: { userId: user.id }, create: data, update: data });
+    try {
+      await this.emailService.sendPasswordResetCode(user.email, code);
+    } catch {
+      await prisma.passwordResetToken.deleteMany({ where: { verificationId } });
+      throw new Error('Não foi possível enviar o email de recuperação.');
     }
+    return { verificationId };
   }
 
-  public async resetPassword(token: string, password: string, confirmation: string): Promise<void> {
+  public async resetPassword(verificationId: string, code: string, password: string, confirmation: string): Promise<void> {
     validatePassword(password);
     if (password !== confirmation) throw new AuthInputError('A confirmação da senha não confere.');
-    const invalid = () => new AuthInputError('Token inválido ou expirado.');
-    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw invalid();
-    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const invalid = () => new AuthInputError('Código de recuperação inválido ou expirado.');
+    if (typeof verificationId !== 'string' || !/^[a-f0-9]{64}$/.test(verificationId) || typeof code !== 'string' || !/^\d{6}$/.test(code)) throw invalid();
     const passwordHash = await bcrypt.hash(password, 12);
     const email = await prisma.$transaction(async (tx) => {
-      const record = await tx.passwordResetToken.findUnique({ where: { tokenHash }, include: { user: { select: { email: true } } } });
-      if (!record || record.expiresAt <= new Date()) throw invalid();
-      const consumed = await tx.passwordResetToken.deleteMany({ where: { tokenHash, expiresAt: { gt: new Date() } } });
-      if (consumed.count !== 1) throw invalid();
+      const attempted = await tx.passwordResetToken.updateMany({
+        where: { verificationId, attempts: { lt: 5 }, expiresAt: { gt: new Date() } },
+        data: { attempts: { increment: 1 } },
+      });
+      if (attempted.count !== 1) return null;
+      const record = await tx.passwordResetToken.findUnique({ where: { verificationId }, include: { user: { select: { email: true } } } });
+      if (!record) return null;
+      const tokenHash = this.verificationHash(`password-reset:${verificationId}`, record.user.email, code);
+      if (!timingSafeEqual(Buffer.from(record.tokenHash, 'hex'), Buffer.from(tokenHash, 'hex'))) return null;
+      const consumed = await tx.passwordResetToken.deleteMany({ where: { verificationId, tokenHash, expiresAt: { gt: new Date() } } });
+      if (consumed.count !== 1) return null;
       await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
       await tx.passwordResetToken.deleteMany({ where: { userId: record.userId } });
       return record.user.email;
     });
+    // Preserva no banco a tentativa incorreta, sem rollback da contagem.
+    if (!email) throw invalid();
     await this.emailService.sendPasswordChanged(email).catch(() => undefined);
   }
 }

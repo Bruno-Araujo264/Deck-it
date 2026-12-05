@@ -15,15 +15,6 @@ export function isValidPassword(value) {
   return getPasswordError(value) === '';
 }
 
-export function extractResetToken(value) {
-  if (typeof value !== 'string') return '';
-  const input = value.trim();
-  if (/^[a-f0-9]{64}$/.test(input)) return input;
-  try {
-    const url = new URL(input);
-    const token = new URLSearchParams(url.hash.slice(1)).get('token');
-    return /^[a-f0-9]{64}$/.test(token || '') ? token : '';
-  } catch {
-    return '';
-  }
+export function isValidCode(value) {
+  return typeof value === 'string' && /^\d{6}$/.test(value);
 }

@@ -16,11 +16,11 @@ describe('Rotas de cadastro e recuperação de senha', () => {
   });
 
   it('expõe recuperação pública sem token', async () => {
-    const spy = jest.spyOn(AuthService.prototype, 'forgotPassword').mockResolvedValue();
+    const spy = jest.spyOn(AuthService.prototype, 'forgotPassword').mockResolvedValue({ verificationId: 'a'.repeat(64) });
     const result = await request(app).post('/api/auth/forgot-password').send({ email: ' USER@example.com ' });
     expect(result.status).toBe(200);
     expect(spy).toHaveBeenCalledWith('user@example.com');
-    expect(result.body).toEqual({ message: 'Email de recuperação enviado.' });
+    expect(result.body).toEqual({ message: 'Código de recuperação enviado para o seu e-mail.', verificationId: 'a'.repeat(64) });
   });
 
   it('envia código de cadastro sem autenticar ou criar conta', async () => {
@@ -35,18 +35,24 @@ describe('Rotas de cadastro e recuperação de senha', () => {
 
   it('permite redefinir sem sessão e não emite JWT', async () => {
     const spy = jest.spyOn(AuthService.prototype, 'resetPassword').mockResolvedValue();
-    const body = { token: 'a'.repeat(64), password: 'UmaSenhaLonga123!', passwordConfirmation: 'UmaSenhaLonga123!' };
+    const body = { verificationId: 'a'.repeat(64), code: '012345', password: 'UmaSenhaLonga123!', passwordConfirmation: 'UmaSenhaLonga123!' };
     const result = await request(app).post('/api/auth/reset-password').send(body);
     expect(result.status).toBe(200);
-    expect(spy).toHaveBeenCalledWith(body.token, body.password, body.passwordConfirmation);
+    expect(spy).toHaveBeenCalledWith(body.verificationId, body.code, body.password, body.passwordConfirmation);
     expect(result.body.token).toBeUndefined();
   });
 
-  it('mapeia token expirado para 400 sem expor detalhes de conta', async () => {
-    jest.spyOn(AuthService.prototype, 'resetPassword').mockRejectedValue(new AuthInputError('Token inválido ou expirado.'));
-    const result = await request(app).post('/api/auth/reset-password').send({ token: 'a'.repeat(64) });
+  it('mapeia código expirado para 400', async () => {
+    jest.spyOn(AuthService.prototype, 'resetPassword').mockRejectedValue(new AuthInputError('Código de recuperação inválido ou expirado.'));
+    const result = await request(app).post('/api/auth/reset-password').send({ verificationId: 'a'.repeat(64), code: '012345' });
     expect(result.status).toBe(400);
-    expect(result.body).toEqual({ error: 'Token inválido ou expirado.' });
+    expect(result.body).toEqual({ error: 'Código de recuperação inválido ou expirado.' });
+  });
+
+  it('não aceita o contrato antigo de token por link', async () => {
+    const result = await request(app).post('/api/auth/reset-password').send({ token: 'a'.repeat(64), password: 'senha6', passwordConfirmation: 'senha6' });
+    expect(result.status).toBe(400);
+    expect(result.body).toEqual({ error: 'Código de recuperação inválido ou expirado.' });
   });
 
   it('encaminha código e identificador ao concluir cadastro', async () => {

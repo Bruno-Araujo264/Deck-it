@@ -17,8 +17,8 @@ export class AuthController {
   public async forgotPassword(req: Request, res: Response) {
     try {
       const email = normalizeEmail(req.body?.email);
-      await authService.forgotPassword(email);
-      return res.status(200).json({ message: 'Email de recuperação enviado.' });
+      const result = await authService.forgotPassword(email);
+      return res.status(200).json({ message: 'Código de recuperação enviado para o seu e-mail.', ...result });
     } catch (error: any) {
       return res.status(400).json({ error: error.message || 'Erro ao recuperar senha.' });
     }
@@ -26,8 +26,8 @@ export class AuthController {
 
   public async resetPassword(req: Request, res: Response) {
     try {
-      const { token, password, passwordConfirmation } = req.body || {};
-      await authService.resetPassword(token, password, passwordConfirmation);
+      const { verificationId, code, password, passwordConfirmation } = req.body || {};
+      await authService.resetPassword(verificationId, code, password, passwordConfirmation);
       return res.status(200).json({ message: 'Senha redefinida com sucesso. Faça login novamente.' });
     } catch (error: any) {
       return res.status(400).json({ error: error.message || 'Erro ao redefinir senha.' });

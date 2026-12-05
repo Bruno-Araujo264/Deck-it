@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidEmail, isValidPassword, getPasswordError, extractResetToken } from '../utils/auth.js';
+import { isValidEmail, isValidPassword, getPasswordError, isValidCode } from '../utils/auth.js';
 
 test('distingue senha curta de senha longa para orientar o usuário sem termos técnicos', () => {
   assert.equal(getPasswordError('curta'), 'passwordTooShort');
@@ -23,11 +23,10 @@ test('valida email e senha de acordo com o backend, inclusive limite UTF-8 do bc
   assert.equal(isValidPassword('😀'.repeat(19)), false);
 });
 
-test('extrai token do link HTTPS, deep link ou valor colado', () => {
-  const token = 'a'.repeat(64);
-  assert.equal(extractResetToken(token), token);
-  assert.equal(extractResetToken('https://deckit.example/redefinir-senha#token=' + token), token);
-  assert.equal(extractResetToken('deck-it://redefinir-senha#token=' + token), token);
-  assert.equal(extractResetToken('https://deckit.example/redefinir-senha'), '');
-  assert.equal(extractResetToken('token-invalido'), '');
+test('valida código de seis dígitos preservando zeros à esquerda', () => {
+  assert.equal(isValidCode('012345'), true);
+  assert.equal(isValidCode('12345'), false);
+  assert.equal(isValidCode('1234567'), false);
+  assert.equal(isValidCode('abcdef'), false);
+  assert.equal(isValidCode(123456), false);
 });

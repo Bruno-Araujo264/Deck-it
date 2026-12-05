@@ -43,12 +43,15 @@ test('cadastro envia código e desafio e armazena somente JWT da confirmação',
 });
 
 test('recuperação e redefinição não autenticam automaticamente', async () => {
-  const { api, requests, stored } = await client({ message: 'ok' });
-  await api.forgotPassword('user@example.com');
-  await api.resetPassword({ token: 'a'.repeat(64), password: 'UmaSenhaLonga123!', passwordConfirmation: 'UmaSenhaLonga123!' });
+  const { api, requests, stored } = await client({ verificationId: 'a'.repeat(64) });
+  const challenge = await api.forgotPassword('user@example.com');
+  await api.resetPassword({ verificationId: challenge.verificationId, code: '012345', password: 'UmaSenhaLonga123!', passwordConfirmation: 'UmaSenhaLonga123!' });
   assert.equal(requests[0].url.endsWith('/auth/forgot-password'), true);
   assert.equal(requests[1].url.endsWith('/auth/reset-password'), true);
   assert.equal(JSON.parse(requests[1].body).passwordConfirmation, 'UmaSenhaLonga123!');
+  assert.equal(JSON.parse(requests[1].body).code, '012345');
+  assert.equal(JSON.parse(requests[1].body).verificationId, challenge.verificationId);
+  assert.equal(JSON.parse(requests[1].body).token, undefined);
   assert.equal(stored.length, 0);
   assert.equal(requests.every((request) => !request.headers.Authorization), true);
 });
@@ -62,6 +65,7 @@ test('propaga rejeição do backend sem armazenar sessão', async () => {
 test('resposta incompleta não avança a confirmação nem cria sessão', async () => {
   const { api, stored } = await client({});
   await assert.rejects(api.requestRegistrationCode('user@example.com'), /confirmação do email/);
+  await assert.rejects(api.forgotPassword('user@example.com'), /recuperação de senha/);
   await assert.rejects(api.register({ email: 'user@example.com', code: '012345' }), /não contém um token/);
   assert.equal(stored.length, 0);
 });

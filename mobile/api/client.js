@@ -96,15 +96,17 @@ export async function requestRegistrationCode(email) {
 }
 
 export async function forgotPassword(email) {
-  return request('/auth/forgot-password', {
+  const body = await request('/auth/forgot-password', {
     method: 'POST', authenticated: false, body: JSON.stringify({ email }),
   });
+  if (!body?.verificationId) throw new Error('Não foi possível iniciar a recuperação de senha.');
+  return body;
 }
 
-export async function resetPassword({ token, password, passwordConfirmation }) {
+export async function resetPassword({ verificationId, code, password, passwordConfirmation }) {
   return request('/auth/reset-password', {
     method: 'POST', authenticated: false,
-    body: JSON.stringify({ token, password, passwordConfirmation }),
+    body: JSON.stringify({ verificationId, code, password, passwordConfirmation }),
   });
 }
 
