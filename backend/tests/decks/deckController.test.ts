@@ -11,6 +11,7 @@ describe('DeckController - Testes Unitários Completo', () => {
   let responseObject: any;
 
   beforeEach(() => {
+    jest.restoreAllMocks();
     deckController = new DeckController();
     responseObject = {};
     mockRequest = {};
@@ -63,9 +64,23 @@ describe('DeckController - Testes Unitários Completo', () => {
 
       await deckController.updateDeck(mockRequest as AuthRequest, mockResponse as Response);
 
-      expect(DeckService.prototype.updateDeck).toHaveBeenCalledWith(1, 10, 'Novo Nome');
+      expect(DeckService.prototype.updateDeck).toHaveBeenCalledWith(1, 10, 'Novo Nome', undefined, undefined);
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(responseObject.body).toHaveProperty('message', 'Deck atualizado com sucesso!');
+    });
+
+    it('encaminha jogo e imagem opcionais ao atualizar o deck', async () => {
+      const imageData = 'data:image/png;base64,aW1hZ2Vt';
+      mockRequest.user = { userId: 1, email: 'gabriel@deckit.com' };
+      mockRequest.params = { deckId: '10' };
+      mockRequest.body = { name: 'Novo Nome', gameId: '2', imageData };
+      const spy = jest.spyOn(DeckService.prototype, 'updateDeck').mockResolvedValue({ id: 10, name: 'Novo Nome', gameId: 2, imageData } as any);
+
+      await deckController.updateDeck(mockRequest as AuthRequest, mockResponse as Response);
+
+      expect(spy).toHaveBeenCalledWith(1, 10, 'Novo Nome', 2, imageData);
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(responseObject.body.deck).toEqual(expect.objectContaining({ gameId: 2, imageData }));
     });
 
     it('[Caminho de Erro] deve retornar 400 se o nome não for informado', async () => {
