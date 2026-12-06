@@ -1,0 +1,45 @@
+info:
+  name: Esqueci Minha Senha
+  type: http
+  seq: 31
+http:
+  method: POST
+  url: '{{base_url}}/auth/forgot-password'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{auth_email}}"
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+          bru.setVar("recovery_verification_id", res.getBody().verificationId);
+        }
+    - type: tests
+      code: |-
+        test("Retorna desafio sem revelar o código", function () {
+          expect(res.getBody().verificationId).to.match(/^[a-f0-9]{64}$/);
+          expect(res.getBody()).not.to.have.property("code");
+        });
+    - type: tests
+      code: |
+        test("Status esperado: 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+settings:
+  encodeUrl: true
+  timeout: 30000
+  followRedirects: true
+  maxRedirects: 5
+docs: >-
+  Envia um código de recuperação de seis dígitos por email, válido por 10 minutos e com até 5 tentativas. O
+  identificador é salvo automaticamente em recovery_verification_id. Preencha recovery_code com o código
+  recebido. Reenviar substitui o código e o identificador anteriores.

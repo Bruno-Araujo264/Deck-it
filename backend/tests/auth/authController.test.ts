@@ -35,7 +35,9 @@ describe('AuthController - Testes Unitários', () => {
         password: 'Senha123!', 
         acceptedTerms: true,
         nickname: 'PlayerOne',
-        cpf: '123.456.789-00'
+        cpf: '123.456.789-00',
+        verificationId: 'a'.repeat(64),
+        code: '012345'
       };
       
       const mockResult = { 
@@ -53,7 +55,9 @@ describe('AuthController - Testes Unitários', () => {
         'Senha123!', 
         true,
         'PlayerOne',
-        '123.456.789-00'
+        '123.456.789-00',
+        'a'.repeat(64),
+        '012345'
       );
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(responseObject.body).toEqual(mockResult);

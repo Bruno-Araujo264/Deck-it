@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { login } from '../api/client';
-import { Button, Field, Logo, Screen } from '../components';
+import { AuthFeedback, Button, Field, Logo, Screen } from '../components';
 import { colors, fonts, spacing, type } from '../theme';
 
 export default function LoginScreen() {
@@ -20,6 +20,7 @@ export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
 
   async function handleLogin() {
+    if (isLoading) return;
     setError('');
     setIsLoading(true);
 
@@ -64,11 +65,12 @@ export default function LoginScreen() {
               containerStyle={styles.spaced}
             />
 
-            <Pressable style={styles.forgotButton}>
+            <Pressable style={styles.forgotButton} onPress={() => router.push('/esqueci-senha')} disabled={isLoading} accessibilityRole="link">
               <Text style={styles.forgotText}>{t('esqueci_senha')}?</Text>
             </Pressable>
 
-            <Button label={t('entrar')} onPress={handleLogin} />
+            <AuthFeedback message={error} />
+            <Button label={t(isLoading ? 'auth.working' : 'entrar')} onPress={handleLogin} disabled={isLoading} accessibilityState={{ busy: isLoading }} />
 
             <View style={styles.createAccountRow}>
               <Text style={styles.helperText}>{t('sem_conta')}</Text>

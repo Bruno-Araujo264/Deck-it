@@ -1,5 +1,8 @@
 .env
 
+# Relatórios de cobertura gerados localmente
+/coverage/
+
 /src/generated/prisma
 
 # TypeScript build output emitted alongside source files

@@ -1,0 +1,43 @@
+info:
+  name: Redefinir Senha Confirmacao Diferente - Erro
+  type: http
+  seq: 37
+http:
+  method: POST
+  url: '{{base_url}}/auth/reset-password'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "verificationId": "{{recovery_verification_id}}",
+        "code": "{{recovery_code}}",
+        "password": "{{new_password}}",
+        "passwordConfirmation": "{{new_password}}-diferente"
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Status esperado: 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+        test("Retorna erro sem JWT", function () {
+          expect(res.getBody().error).to.be.a("string");
+          expect(res.getBody()).not.to.have.property("token");
+        });
+    - type: tests
+      code: |-
+        test("Erro corresponde ao cenário", function () {
+          expect(res.getBody().error).to.equal("A confirmação da senha não confere.");
+        });
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5
+docs: Confirmação diferente deve retornar 400 sem consumir o código de recuperação.
