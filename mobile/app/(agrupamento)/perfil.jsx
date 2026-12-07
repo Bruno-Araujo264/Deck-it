@@ -8,8 +8,8 @@ import { getProfile } from '../../api/client';
 import { colors, radii, shadows, spacing, type } from '../../theme';
 
 const profileRows = [
-  { id: 'name', icon: '♙', labelKey: 'nome_completo', value: 'Bruno Mars' },
-  { id: 'email', icon: '✉', labelKey: 'email', value: 'bruno.mars@deckit.com' },
+  { id: 'name', icon: '♙', labelKey: 'nome_completo' },
+  { id: 'email', icon: '✉', labelKey: 'email' },
   { id: 'password', icon: '▣', labelKey: 'alterar_senha', valueKey: 'senha_atualizada' },
 ];
 
@@ -17,10 +17,44 @@ export default function Perfil() {
   const { t } = useTranslation();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [editingField, setEditingField] = useState(null);
-  const [name, setName] = useState('Bruno Mars');
-  const [email, setEmail] = useState('bruno.mars@deckit.com');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [profileError, setProfileError] = useState('');
   const nameInputRef = useRef(null);
   const emailInputRef = useRef(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadProfile() {
+      try {
+        const profile = await getProfile();
+        if (isMounted) {
+          setName(profile.nickname ?? '');
+          setEmail(profile.email ?? '');
+        }
+      } catch (requestError) {
+        if (isMounted) {
+          setProfileError(requestError.message || t('erro_carregar_perfil'));
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingProfile(false);
+        }
+      }
+    }
+
+    loadProfile();
+    return () => {
+      isMounted = false;
+    };
+  }, [t]);
+
+  const displayName = name.trim() || email.split('@')[0];
+  const avatarInitials = name.trim()
+    ? name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+    : email.slice(0, 1).toUpperCase();
 
   function showAccountAlert(title, message) {
     Alert.alert(title, message, [{ text: 'OK' }]);
@@ -107,14 +141,17 @@ export default function Perfil() {
 
         <View style={styles.profileSummary}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>BM</Text>
+            <Text style={styles.avatarText}>{avatarInitials}</Text>
             <View style={styles.cameraBadge}>
               <Text style={styles.cameraIcon}>●</Text>
             </View>
           </View>
-          <Text style={styles.name}>{name}</Text>
+          <Text style={styles.name}>
+            {isLoadingProfile ? t('carregando') : displayName}
+          </Text>
           <Text style={styles.email}>{email}</Text>
         </View>
+        {profileError ? <Text style={styles.profileError}>{profileError}</Text> : null}
 
         <View style={styles.section}>
           <SectionLabel>{t('dados_pessoais')}</SectionLabel>
@@ -227,6 +264,13 @@ const styles = StyleSheet.create({
   cameraIcon: { color: colors.textOnLight, fontSize: 11 },
   name: { ...type.headlineMd, color: colors.textPrimary, marginTop: spacing.sm },
   email: { ...type.bodySm, color: colors.textSecondary, marginTop: 2 },
+  profileError: {
+    ...type.bodySm,
+    color: colors.danger,
+    textAlign: 'center',
+    marginHorizontal: spacing.gutter,
+    marginBottom: spacing.md,
+  },
 
   section: { marginHorizontal: spacing.gutter, marginBottom: spacing.lg },
   rowSwitch: { transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }], alignSelf: 'center' },

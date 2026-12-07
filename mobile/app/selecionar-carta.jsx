@@ -12,7 +12,14 @@ function cleanCardName(name) {
 
 export default function SelecionarCarta() {
   const { t } = useTranslation();
-  const { deckId, gameId } = useLocalSearchParams();
+  const {
+    deckId: rawDeckId,
+    gameId: rawGameId,
+    returnTo: rawReturnTo,
+  } = useLocalSearchParams();
+  const deckId = Array.isArray(rawDeckId) ? rawDeckId[0] : rawDeckId;
+  const gameId = Array.isArray(rawGameId) ? rawGameId[0] : rawGameId;
+  const returnTo = Array.isArray(rawReturnTo) ? rawReturnTo[0] : rawReturnTo;
   const [query, setQuery] = useState('');
   const [cards, setCards] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,6 +65,10 @@ export default function SelecionarCarta() {
     setError('');
     try {
       await addCardToDeck(deckId, card.externalId);
+      if (returnTo === 'criar-deck') {
+        router.back();
+        return;
+      }
       router.replace({
         pathname: '/decks',
         params: { deckId: String(deckId), source: 'adicionar' },

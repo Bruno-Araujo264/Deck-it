@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Image, StyleSheet, Text, View, Pressable } from 'react-native';
+import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import {AppHeader,
+  Button,
   GemChip,
   GlassCard,
   SectionLabel,
@@ -55,6 +56,8 @@ export default function HomeScreen() {
 	const visibleDecks = selectedGameSlug
 		? decks.filter((deck) => deck.game?.slug === selectedGameSlug)
 		: decks;
+	const ownedGameSlugs = new Set(decks.map((deck) => deck.game?.slug).filter(Boolean));
+	const visibleCategories = categories.filter((category) => ownedGameSlugs.has(category.slug));
 
 	function toggleGameFilter(slug) {
 		setSelectedGameSlug((currentSlug) => (currentSlug === slug ? null : slug));
@@ -64,27 +67,31 @@ export default function HomeScreen() {
 		<SafeAreaView style={styles.safeArea} edges={['top']}>
 			<FlatList
 				style={styles.list}
-				contentContainerStyle={styles.content}
+				contentContainerStyle={[
+					styles.content,
+					visibleDecks.length === 0 && !isLoading && !error && styles.emptyContent,
+				]}
 				data={visibleDecks}
 				keyExtractor={(deck) => String(deck.id)}
 				showsVerticalScrollIndicator={false}
 				ListHeaderComponent={
 					<>
 						<AppHeader tagline="Deck It" style={styles.header} />
-						<View style={styles.header}>
-							<Pressable
-								style={styles.addDeckButton}
-								onPress={() => router.push('/criar-deck')}
-								accessibilityRole="button"
-								accessibilityLabel={t('criar_deck')}
-							>
-								<Text style={styles.addDeckText}>＋ {t('criar_deck')}</Text>
-							</Pressable>
-						</View>
+						{decks.length > 0 ? (
+							<View style={styles.createDeckAction}>
+								<Button
+									label={t('criar_deck')}
+									icon="＋"
+									onPress={() => router.push('/criar-deck')}
+									full
+									accessibilityLabel={t('criar_deck')}
+								/>
+							</View>
+						) : null}
 
 						<FlatList
 							horizontal
-							data={categories}
+							data={visibleCategories}
 							keyExtractor={(category) => String(category.id)}
 							showsHorizontalScrollIndicator={false}
 							contentContainerStyle={styles.categoryList}
@@ -101,21 +108,32 @@ export default function HomeScreen() {
 							<Text style={[styles.statusText, styles.recentTitle]}>Carregando...</Text>
 						) : error ? (
 							<Text style={styles.errorText}>{error}</Text>
-						) : visibleDecks.length === 0 ? (
-							<View style={styles.emptyState}>
-								<Text style={styles.emptyTitle}>
-									{selectedGameSlug ? t('nenhum_deck_jogo') : t('sem_decks')}
-								</Text>
-								{!selectedGameSlug ? (
-									<Pressable style={styles.createButton} onPress={() => router.push('/criar-deck')}>
-										<Text style={styles.createButtonText}>{t('criar_primeiro_deck')}</Text>
-									</Pressable>
-								) : null}
-							</View>
-						) : (
-            <SectionLabel style={styles.recentLabel}>{t('decks_recentes')}</SectionLabel>
-						)}
+						) : visibleDecks.length > 0 ? (
+							<SectionLabel style={styles.recentLabel}>{t('decks_recentes')}</SectionLabel>
+						) : null}
 					</>
+				}
+				ListEmptyComponent={
+					!isLoading && !error ? (
+						<View style={styles.emptyState}>
+							<Text style={decks.length === 0 ? styles.emptyMessage : styles.emptyTitle}>
+								{decks.length === 0
+									? t('home_deck_empty_invitation')
+									: t('nenhum_deck_jogo')}
+							</Text>
+							{decks.length === 0 ? (
+								<View style={styles.emptyAction}>
+									<Button
+										label={t('criar_deck')}
+										icon="＋"
+										onPress={() => router.push('/criar-deck')}
+										full
+										accessibilityLabel={t('criar_deck')}
+									/>
+								</View>
+							) : null}
+						</View>
+					) : null
 				}
 				renderItem={({ item }) => {
           const gem = gameColor(item.game.slug);
@@ -155,6 +173,7 @@ const styles = StyleSheet.create({
 },
   list: { flex: 1 },
   content: { paddingBottom: spacing.lg },
+  emptyContent: { flexGrow: 1 },
   header: { marginBottom: spacing.lg },
   realmLabel: { marginHorizontal: spacing.gutter },
   categoryList: {
@@ -163,8 +182,22 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xs,
   },
   recentLabel: { marginHorizontal: spacing.gutter, marginTop: spacing.lg },
-	addDeckButton: { paddingHorizontal: 8, paddingVertical: 5 },
-	addDeckText: { color: '#a2a5cf', fontSize: 9, fontWeight: '600' },
+  createDeckAction: {
+    marginHorizontal: spacing.gutter,
+    marginBottom: spacing.lg,
+  },
+  emptyState: {
+    flexGrow: 1,
+    minHeight: 260,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.lg,
+    gap: spacing.md,
+  },
+  emptyTitle: { ...type.headlineSm, color: colors.textSecondary, textAlign: 'center' },
+  emptyMessage: { ...type.headlineMd, color: colors.textPrimary, textAlign: 'center' },
+  emptyAction: { width: '100%', maxWidth: 320 },
   deckCard: {
     marginHorizontal: spacing.gutter,
     marginBottom: spacing.sm,

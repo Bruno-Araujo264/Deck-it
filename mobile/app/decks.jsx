@@ -18,6 +18,7 @@ export default function Decks() {
   const { source, deckId: rawDeckId } = useLocalSearchParams();
   const deckId = Array.isArray(rawDeckId) ? rawDeckId[0] : rawDeckId;
   const [deck, setDeck] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [valuation, setValuation] = useState(null);
@@ -99,6 +100,12 @@ export default function Decks() {
   }, [deckId]);
 
   const cards = deck?.items ?? [];
+  const normalizedQuery = normalizeCardSearch(searchQuery);
+  const filteredCards = normalizedQuery
+    ? cards.filter((item) => normalizeCardSearch(
+      `${item.cardDetails?.name ?? ''} ${item.cardExternalId}`,
+    ).includes(normalizedQuery))
+    : cards;
   const totalCards = cards.reduce((total, item) => total + (item.quantity ?? 0), 0);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const isPortuguese = language.toLowerCase().startsWith('pt');
@@ -154,6 +161,8 @@ export default function Decks() {
         ) : null}
 
         <SearchField
+          value={searchQuery}
+          onChangeText={setSearchQuery}
           placeholder={t('buscar_cartas')}
           style={styles.search}
         />
@@ -177,7 +186,10 @@ export default function Decks() {
           {!isLoading && !error && cards.length === 0 ? (
             <Text style={styles.emptyText}>{t('nenhuma_carta_no_deck')}</Text>
           ) : null}
-          {cards.map((item) => (
+          {!isLoading && !error && cards.length > 0 && filteredCards.length === 0 ? (
+            <Text style={styles.emptyText}>{t('nenhuma_carta_encontrada')}</Text>
+          ) : null}
+          {filteredCards.map((item) => (
             <Pressable
               key={item.id}
               style={styles.cardItem}
@@ -281,3 +293,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
+
+function normalizeCardSearch(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}

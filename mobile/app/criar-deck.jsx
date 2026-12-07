@@ -126,6 +126,54 @@ export default function CriarDeckScreen() {
     }
   }
 
+  async function handleAddCards() {
+    setError('');
+    if (!name.trim()) {
+      setError(t('preencha_nome_deck'));
+      return;
+    }
+
+    if (!selectedGame) {
+      setError(t('selecione_jogo'));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      let activeDeckId = deckId;
+      const deckData = {
+        gameId: selectedGame.id,
+        name: name.trim(),
+        imageData: coverImage?.data,
+      };
+
+      if (isEditing) {
+        await updateDeck(deckId, deckData);
+      } else {
+        const result = await createDeck(selectedGame.id, name.trim(), coverImage?.data);
+        activeDeckId = result?.deck?.id;
+        if (!activeDeckId) {
+          throw new Error(t('erro_criar_deck'));
+        }
+        activeDeckId = String(activeDeckId);
+        router.setParams({ deckId: activeDeckId });
+      }
+
+      router.push({
+        pathname: '/selecionar-carta',
+        params: {
+          deckId: String(activeDeckId),
+          gameId: String(selectedGame.id),
+          returnTo: 'criar-deck',
+        },
+      });
+    } catch (requestError) {
+      setError(requestError.message || t('erro_criar_deck'));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   function handleDeleteDeck() {
     Alert.alert(
       t('excluir_deck'),
@@ -244,11 +292,12 @@ export default function CriarDeckScreen() {
 
           <SectionLabel style={styles.section}>{t('cartas_no_deck')}</SectionLabel>
           <Button
-            label={t('adicionar_cartas')}
+            label={isSaving ? t('carregando') : t('adicionar_cartas')}
             icon="+"
             variant="outline"
             full
-            onPress={() => router.push('/selecionar-carta')}
+            disabled={isSaving || isDeleting || isLoading || isLoadingDeck}
+            onPress={handleAddCards}
           />
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}

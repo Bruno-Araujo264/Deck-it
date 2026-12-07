@@ -157,6 +157,14 @@ export async function getCardMarket(externalId, gameId) {
   return request(`/cards/${encodeURIComponent(externalId)}/market${params}`);
 }
 
+export async function getStatisticsDashboard({ gameId, range = '30d' } = {}) {
+  const params = new URLSearchParams({ range });
+  if (gameId !== undefined && gameId !== null) {
+    params.set('gameId', String(gameId));
+  }
+  return request(`/statistics/dashboard?${params.toString()}`);
+}
+
 export async function addCardToDeck(deckId, cardExternalId, quantity = 1) {
   return request(`/decks/${deckId}/items`, {
     method: 'POST',

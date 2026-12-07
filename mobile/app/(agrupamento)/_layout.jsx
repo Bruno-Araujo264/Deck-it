@@ -5,6 +5,7 @@ import { colors, fonts, radii, shadows, sizes, type } from '../../theme';
 
 const tabIcons = {
   home: '⌂',
+  estatisticas: '▥',
   decks_buscar: '⌕',
   adicionar: '+',
   perfil: '♙',
@@ -38,6 +39,7 @@ export default function GroupLayout() {
       <Tabs.Screen name="home" options={{ title: t('inicio') }} />
       <Tabs.Screen name="decks_buscar" options={{ title: t('decks_buscar') }} />
       <Tabs.Screen name="adicionar" options={{ title: t('adicionar') }} />
+      <Tabs.Screen name="estatisticas" options={{ title: t('estatisticas') }} />
       <Tabs.Screen name="perfil" options={{ title: t('perfil') }} />
     </Tabs>
   );
