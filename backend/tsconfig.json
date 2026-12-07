@@ -19,6 +19,7 @@
     "sourceMap": false,
     "declaration": false,
     "declarationMap": false,
+    "noEmit": false,
 
     // Stricter Typechecking Options
     "noUncheckedIndexedAccess": true,
