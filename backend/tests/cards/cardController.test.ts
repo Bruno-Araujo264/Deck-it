@@ -30,7 +30,16 @@ describe('CardController - Testes Unitários', () => {
 
   describe('getCards', () => {
     it('[Caminho Feliz] deve retornar 200 e a lista paginada de cartas', async () => {
-      mockRequest.query = { gameId: '1', name: 'Lotus', page: '1', limit: '10' };
+      mockRequest.query = {
+        gameId: '1',
+        name: 'Lotus',
+        rarity: 'Rare',
+        setCode: 'MKM',
+        cardType: 'Creature',
+        collectorNumber: '123',
+        page: '1',
+        limit: '10',
+      };
 
       const mockResult = {
         data: [{ externalId: 'card-1', name: 'Black Lotus' }],
@@ -44,8 +53,10 @@ describe('CardController - Testes Unitários', () => {
       expect(CardService.prototype.getCards).toHaveBeenCalledWith({
         gameId: 1,
         name: 'Lotus',
-        rarity: undefined,
-        setCode: undefined,
+        rarity: 'Rare',
+        setCode: 'MKM',
+        cardType: 'Creature',
+        collectorNumber: '123',
         page: 1,
         limit: 10,
       });

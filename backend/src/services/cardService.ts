@@ -5,6 +5,8 @@ export interface CardFilterParams {
   name?: string | undefined;
   rarity?: string | undefined;
   setCode?: string | undefined;
+  cardType?: string | undefined;
+  collectorNumber?: string | undefined;
   page?: number | undefined;
   limit?: number | undefined;
 }
@@ -28,11 +30,19 @@ export class CardService {
     }
 
     if (filters.rarity) {
-      whereClause.rarity = filters.rarity;
+      whereClause.rarity = { contains: filters.rarity };
     }
 
     if (filters.setCode) {
-      whereClause.setCode = filters.setCode;
+      whereClause.setCode = { contains: filters.setCode };
+    }
+
+    if (filters.cardType) {
+      whereClause.cardType = { contains: filters.cardType };
+    }
+
+    if (filters.collectorNumber) {
+      whereClause.collectorNumber = { contains: filters.collectorNumber };
     }
 
     const [cards, total] = await Promise.all([

@@ -10,6 +10,8 @@ export class CardController {
             const name = req.query.name ? String(req.query.name) : undefined;
             const rarity = req.query.rarity ? String(req.query.rarity) : undefined;
             const setCode = req.query.setCode ? String(req.query.setCode) : undefined;
+            const cardType = req.query.cardType ? String(req.query.cardType) : undefined;
+            const collectorNumber = req.query.collectorNumber ? String(req.query.collectorNumber) : undefined;
             const page = req.query.page ? Number(req.query.page) : 1;
             const limit = req.query.limit ? Number(req.query.limit) : 20;
 
@@ -18,6 +20,8 @@ export class CardController {
                 name,
                 rarity,
                 setCode,
+                cardType,
+                collectorNumber,
                 page,
                 limit,
             });
