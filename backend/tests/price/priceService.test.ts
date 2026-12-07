@@ -12,6 +12,11 @@ jest.unstable_mockModule('../../src/db/client.js', () => ({
   },
 }));
 
+jest.unstable_mockModule('../../src/services/exchangeService.js', () => ({
+  __esModule: true,
+  getBrlRates: jest.fn(async () => ({ USD: 5, EUR: 6, date: '2026-12-07' })),
+}));
+
 const { PriceService } = await import('../../src/services/priceService.js');
 const { default: prisma } = await import('../../src/db/client.js');
 
@@ -58,22 +63,47 @@ describe('PriceService - Testes Unitários', () => {
         id: 1,
         name: 'Deck Pauper',
         userId: 1,
+        gameId: 2,
         items: [
           { cardExternalId: 'card-1', quantity: 4, variant: 'normal' },
         ],
       };
 
       const mockPrices = [
-        { externalId: 'card-1', price: 10.00, priceType: 'normal', priceDate: new Date() },
+        { externalId: 'card-1', gameId: 2, price: 10.00, priceType: 'usd', priceDate: new Date() },
       ];
 
       mockedPrisma.userDeck.findFirst.mockResolvedValue(mockDeck);
       mockedPrisma.cardPrice.findMany.mockResolvedValue(mockPrices);
 
-      const result = await priceService.getDeckValuation(1, 1, 'normal');
+      const result = await priceService.getDeckValuation(1, 1);
 
-      expect(result).toHaveProperty('totalEstimatedValue', 40.00);
-      expect(result.itemsValuation[0]).toHaveProperty('subtotal', 40.00);
+      expect(result).toHaveProperty('totalEstimatedValue', 200.00);
+      expect(result).toHaveProperty('totalEstimatedValueUsd', 40.00);
+      expect(result).toHaveProperty('unavailableCards', 0);
+      expect(result.itemsValuation[0]).toHaveProperty('unitPrice', 50.00);
+      expect(result.itemsValuation[0]).toHaveProperty('subtotal', 200.00);
+      expect(mockedPrisma.cardPrice.findMany).toHaveBeenCalledWith({
+        where: { externalId: { in: ['card-1'] }, gameId: 2 },
+        orderBy: { priceDate: 'desc' },
+      });
+    });
+
+    it('sinaliza cartas sem preço em vez de incluí-las como valor zero', async () => {
+      mockedPrisma.userDeck.findFirst.mockResolvedValue({
+        id: 1,
+        name: 'Deck Pauper',
+        userId: 1,
+        gameId: 2,
+        items: [{ cardExternalId: 'card-1', quantity: 1, variant: 'normal' }],
+      });
+      mockedPrisma.cardPrice.findMany.mockResolvedValue([]);
+
+      const result = await priceService.getDeckValuation(1, 1);
+
+      expect(result.totalEstimatedValue).toBeNull();
+      expect(result.unavailableCards).toBe(1);
+      expect(result.itemsValuation[0]?.subtotal).toBeNull();
     });
 
     it('[Caminho de Erro] deve lançar erro se o deck não for encontrado', async () => {

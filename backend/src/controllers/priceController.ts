@@ -45,7 +45,7 @@ export class PriceController {
       if (!userId) return res.status(401).json({ error: 'Não autorizado.' });
 
       const deckId = Number(req.params.deckId);
-      const priceType = req.query.priceType ? String(req.query.priceType) : 'normal';
+      const priceType = req.query.priceType ? String(req.query.priceType) : undefined;
 
       const valuation = await priceService.getDeckValuation(userId, deckId, priceType);
       return res.status(200).json(valuation);
