@@ -34,7 +34,7 @@ export class PriceService {
   }
 
   // Calcular o valor total de mercado de um deck do usuário
-  public async getDeckValuation(userId: number, deckId: number, priceType: string = 'normal') {
+  public async getDeckValuation(userId: number, deckId: number, priceType?: string) {
     // 1. Validar se o deck pertence ao usuário e buscar os itens
     const deck = await prisma.userDeck.findFirst({
       where: { id: deckId, userId },
@@ -49,37 +49,61 @@ export class PriceService {
       return {
         deckId,
         deckName: deck.name,
+        currency: 'BRL',
         totalEstimatedValue: 0,
+        totalEstimatedValueUsd: 0,
         itemsValuation: [],
+        unavailableCards: 0,
       };
     }
 
-    const externalIds = deck.items.map((item) => item.cardExternalId);
-
-    // 2. Buscar os preços mais recentes para as cartas do deck considerando o tipo de preço (ex: normal, foil)
-    // Para simplificar e pegar o mais recente por externalId, buscamos os preços filtrados
+    const externalIds = [...new Set(deck.items.map((item) => item.cardExternalId))];
     const prices = await prisma.cardPrice.findMany({
       where: {
         externalId: { in: externalIds },
-        priceType,
+        ...(deck.gameId ? { gameId: deck.gameId } : {}),
+        ...(priceType ? { priceType } : {}),
       },
       orderBy: { priceDate: 'desc' },
     });
+    const rates = prices.length > 0 ? await getBrlRates() : null;
 
-    // Mapeia o preço mais recente por externalId
-    const latestPriceMap = new Map<string, number>();
-    for (const p of prices) {
-      if (!latestPriceMap.has(p.externalId)) {
-        latestPriceMap.set(p.externalId, Number(p.price));
+    const latestPriceMap = new Map<string, Map<string, number>>();
+    for (const price of prices) {
+      let pricesByType = latestPriceMap.get(price.externalId);
+      if (!pricesByType) {
+        pricesByType = new Map();
+        latestPriceMap.set(price.externalId, pricesByType);
+      }
+      if (!pricesByType.has(price.priceType)) {
+        pricesByType.set(price.priceType, Number(price.price));
       }
     }
 
-    // 3. Calcular o valor total multiplicando pela quantidade de cada carta no deck
+    const preferredTypes = priceType ? [priceType] : PRICE_PRIORITY;
     let totalEstimatedValue = 0;
+    let unavailableCards = 0;
     const itemsValuation = deck.items.map((item) => {
-      const unitPrice = latestPriceMap.get(item.cardExternalId) || 0;
-      const subtotal = unitPrice * item.quantity;
-      totalEstimatedValue += subtotal;
+      const pricesByType = latestPriceMap.get(item.cardExternalId);
+      const selectedPriceType = preferredTypes.find((type) => {
+        const value = pricesByType?.get(type);
+        return value !== undefined && value > 0;
+      });
+      const originalPrice = selectedPriceType ? pricesByType?.get(selectedPriceType) : undefined;
+      const currency = selectedPriceType ? currencyOf(selectedPriceType) : undefined;
+      const rate = currency === 'USD' ? rates?.USD : currency === 'EUR' ? rates?.EUR : undefined;
+      const unitPrice = originalPrice !== undefined && rate
+        ? Number((originalPrice * rate).toFixed(2))
+        : null;
+      const subtotal = unitPrice === null
+        ? null
+        : Number((unitPrice * item.quantity).toFixed(2));
+
+      if (subtotal === null) {
+        unavailableCards += item.quantity;
+      } else {
+        totalEstimatedValue += subtotal;
+      }
 
       return {
         cardExternalId: item.cardExternalId,
@@ -90,12 +114,20 @@ export class PriceService {
       };
     });
 
+    const estimatedValue = unavailableCards === deck.items.reduce((total, item) => total + item.quantity, 0)
+      ? null
+      : Number(totalEstimatedValue.toFixed(2));
+
     return {
       deckId,
       deckName: deck.name,
-      currency: 'BRL', 
-      totalEstimatedValue: Number(totalEstimatedValue.toFixed(2)),
+      currency: 'BRL',
+      totalEstimatedValue: estimatedValue,
+      totalEstimatedValueUsd: estimatedValue === null || !rates?.USD
+        ? null
+        : Number((estimatedValue / rates.USD).toFixed(2)),
       itemsValuation,
+      unavailableCards,
     };
   }
 

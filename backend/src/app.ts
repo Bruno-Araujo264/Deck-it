@@ -6,6 +6,7 @@ import userRoutes from "./routes/userRoutes.js";
 import deckRoutes from "./routes/deckRoutes.js";
 import cardRoutes from "./routes/cardRoutes.js";
 import priceRoutes from "./routes/priceRoutes.js";
+import statisticsRoutes from "./routes/statisticsRoutes.js";
 import trackedGameRoutes from "./routes/trackedGameRoutes.js";
 import scanRoutes from "./routes/scanRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
@@ -31,6 +32,7 @@ apiRouter.use("/decks", verifyToken, deckRoutes);
 apiRouter.use("/cards", verifyToken, cardRoutes);
 apiRouter.use("/scan", verifyToken, scanRoutes);
 apiRouter.use("/chat", verifyToken, chatRoutes);
+apiRouter.use("/statistics", verifyToken, statisticsRoutes);
 apiRouter.use("/", verifyToken, priceRoutes);
 
 app.use("/api", apiRouter);

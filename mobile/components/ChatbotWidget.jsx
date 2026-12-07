@@ -23,7 +23,7 @@ import Logo from './Logo';
 /** Telas sem o assistente (antes do login). */
 const HIDDEN_ROUTES = ['/', '/login', '/cadastro', '/esqueci-senha', '/redefinir-senha'];
 /** Telas com a barra de abas: o botão sobe para não cobrir a barra. */
-const TAB_ROUTES = ['/home', '/buscar', '/adicionar', '/decks', '/perfil'];
+const TAB_ROUTES = ['/home', '/decks_buscar', '/adicionar', '/decks', '/perfil'];
 
 const SUGGESTIONS = ['sugestao_comprar', 'sugestao_eventos', 'sugestao_curiosidade', 'sugestao_scanner'];
 

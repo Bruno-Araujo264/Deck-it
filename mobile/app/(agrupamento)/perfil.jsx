@@ -19,8 +19,8 @@ export default function Perfil() {
   const [editingField, setEditingField] = useState(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [profileError, setProfileError] = useState('');
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [profileError, setProfileError] = useState('');
   const nameInputRef = useRef(null);
   const emailInputRef = useRef(null);
 
@@ -30,15 +30,13 @@ export default function Perfil() {
     async function loadProfile() {
       try {
         const profile = await getProfile();
-        if (!isMounted) {
-          return;
-        }
-
-        setName(profile.nickname ?? '');
-        setEmail(profile.email ?? '');
-      } catch (error) {
         if (isMounted) {
-          setProfileError(error.message);
+          setName(profile.nickname ?? '');
+          setEmail(profile.email ?? '');
+        }
+      } catch (requestError) {
+        if (isMounted) {
+          setProfileError(requestError.message || t('erro_carregar_perfil'));
         }
       } finally {
         if (isMounted) {
@@ -48,11 +46,15 @@ export default function Perfil() {
     }
 
     loadProfile();
-
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t]);
+
+  const displayName = name.trim() || email.split('@')[0];
+  const avatarInitials = name.trim()
+    ? name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+    : email.slice(0, 1).toUpperCase();
 
   function showAccountAlert(title, message) {
     Alert.alert(title, message, [{ text: 'OK' }]);
@@ -139,20 +141,17 @@ export default function Perfil() {
 
         <View style={styles.profileSummary}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{getInitials(name)}</Text>
+            <Text style={styles.avatarText}>{avatarInitials}</Text>
             <View style={styles.cameraBadge}>
               <Text style={styles.cameraIcon}>●</Text>
             </View>
           </View>
-          {isLoadingProfile ? (
-            <Text style={styles.loadingText}>Carregando perfil...</Text>
-          ) : (
-            <>
-              <Text style={styles.name}>{name || 'Usuário'}</Text>
-              <Text style={styles.email}>{email}</Text>
-            </>
-          )}
+          <Text style={styles.name}>
+            {isLoadingProfile ? t('carregando') : displayName}
+          </Text>
+          <Text style={styles.email}>{email}</Text>
         </View>
+        {profileError ? <Text style={styles.profileError}>{profileError}</Text> : null}
 
         <View style={styles.section}>
           <SectionLabel>{t('dados_pessoais')}</SectionLabel>
@@ -226,19 +225,6 @@ export default function Perfil() {
   );
 }
 
-function getInitials(name) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
-
-  return initials || 'U';
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingBottom: spacing.xxl },
@@ -278,6 +264,13 @@ const styles = StyleSheet.create({
   cameraIcon: { color: colors.textOnLight, fontSize: 11 },
   name: { ...type.headlineMd, color: colors.textPrimary, marginTop: spacing.sm },
   email: { ...type.bodySm, color: colors.textSecondary, marginTop: 2 },
+  profileError: {
+    ...type.bodySm,
+    color: colors.danger,
+    textAlign: 'center',
+    marginHorizontal: spacing.gutter,
+    marginBottom: spacing.md,
+  },
 
   section: { marginHorizontal: spacing.gutter, marginBottom: spacing.lg },
   rowSwitch: { transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }], alignSelf: 'center' },

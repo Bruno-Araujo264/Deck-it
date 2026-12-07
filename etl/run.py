@@ -13,9 +13,9 @@ from pathlib import Path
 from common import sync_log
 from common.db import connect, run_sql_dir
 from common.log import log, setup
-from games import scryfall, tcgdex
+from games import scryfall, tcgdex, ygoprodeck
 
-GAMES = {"mtg": scryfall, "pokemon": tcgdex}  # ygo entra aqui quando existir
+GAMES = {"mtg": scryfall, "pokemon": tcgdex, "ygo": ygoprodeck} 
 
 
 def process(conn, mod, row):

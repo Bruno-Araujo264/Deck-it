@@ -1,19 +1,20 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+import { AppHeader, Button, Field, GlassCard, Screen, SectionLabel } from '../components';
+import { colors, radii, sizes, spacing, type } from '../theme';
 import { createDeck, deleteDeck, getDeckItems, getGames, updateDeck } from '../api/client';
 
 export default function CriarDeckScreen() {
@@ -125,6 +126,54 @@ export default function CriarDeckScreen() {
     }
   }
 
+  async function handleAddCards() {
+    setError('');
+    if (!name.trim()) {
+      setError(t('preencha_nome_deck'));
+      return;
+    }
+
+    if (!selectedGame) {
+      setError(t('selecione_jogo'));
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      let activeDeckId = deckId;
+      const deckData = {
+        gameId: selectedGame.id,
+        name: name.trim(),
+        imageData: coverImage?.data,
+      };
+
+      if (isEditing) {
+        await updateDeck(deckId, deckData);
+      } else {
+        const result = await createDeck(selectedGame.id, name.trim(), coverImage?.data);
+        activeDeckId = result?.deck?.id;
+        if (!activeDeckId) {
+          throw new Error(t('erro_criar_deck'));
+        }
+        activeDeckId = String(activeDeckId);
+        router.setParams({ deckId: activeDeckId });
+      }
+
+      router.push({
+        pathname: '/selecionar-carta',
+        params: {
+          deckId: String(activeDeckId),
+          gameId: String(selectedGame.id),
+          returnTo: 'criar-deck',
+        },
+      });
+    } catch (requestError) {
+      setError(requestError.message || t('erro_criar_deck'));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   function handleDeleteDeck() {
     Alert.alert(
       t('excluir_deck'),
@@ -151,212 +200,198 @@ export default function CriarDeckScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <StatusBar style="light" />
-      <View style={styles.screen}>
-        <View style={styles.topBar}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
-            <Text style={styles.backIcon}>‹</Text>
-          </Pressable>
-          <Text style={styles.title}>{isEditing ? t('editar_deck') : t('criar_deck')}</Text>
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.cancelText}>{t('cancelar')}</Text>
-          </Pressable>
-        </View>
+    <Screen edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <AppHeader
+          variant="page"
+          title={isEditing ? t('editar_deck') : t('criar_deck')}
+          onBack={() => router.back()}
+          right={
+            <Button
+              label={t('cancelar')}
+              variant="ghost"
+              size="sm"
+              onPress={() => router.back()}
+            />
+          }
+        />
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <FieldLabel text={t('nome_do_deck')} />
-          <TextInput
-            style={styles.input}
+          <Field
+            label={t('nome_do_deck')}
             value={name}
             onChangeText={setName}
             placeholder={t('nome_deck_placeholder')}
-            placeholderTextColor="#8588b3"
             autoCapitalize="sentences"
           />
 
-          <FieldLabel text={t('tipo_de_jogo')} />
-          <Pressable
-            style={styles.select}
-            onPress={() => setIsGamePickerOpen((open) => !open)}
-            disabled={isLoading || isLoadingDeck}
-          >
-            <Text style={[styles.selectText, !selectedGame && styles.placeholder]}>
-              {isLoading || isLoadingDeck ? t('carregando') : selectedGame?.name ?? t('selecione_um_jogo')}
-            </Text>
-            <Text style={styles.chevron}>{isGamePickerOpen ? '⌃' : '⌄'}</Text>
-          </Pressable>
+          <View style={styles.spaced}>
+            <Text style={styles.label}>{t('tipo_de_jogo')}</Text>
+            <Pressable
+              style={[styles.select, isGamePickerOpen && styles.selectOpen]}
+              onPress={() => setIsGamePickerOpen((open) => !open)}
+              disabled={isLoading || isLoadingDeck}
+            >
+              <Text style={[styles.selectText, !selectedGame && styles.placeholder]}>
+                {isLoading || isLoadingDeck ? t('carregando') : selectedGame?.name ?? t('selecione_um_jogo')}
+              </Text>
+              <Text style={styles.chevron}>{isGamePickerOpen ? '⌃' : '⌄'}</Text>
+            </Pressable>
 
-          {isGamePickerOpen ? (
-            <View style={styles.gameOptions}>
-              {games.length === 0 ? (
-                <Text style={styles.optionText}>{t('nenhum_jogo_disponivel')}</Text>
-              ) : (
-                games.map((game) => (
-                  <Pressable
-                    key={game.id}
-                    style={styles.option}
-                    onPress={() => {
-                      setSelectedGame(game);
-                      setIsGamePickerOpen(false);
-                    }}
-                  >
-                    <Text style={styles.optionText}>{game.name}</Text>
-                  </Pressable>
-                ))
-              )}
-            </View>
-          ) : null}
+            {isGamePickerOpen ? (
+              <GlassCard style={styles.gameOptions}>
+                {games.length === 0 ? (
+                  <Text style={styles.optionEmpty}>{t('nenhum_jogo_disponivel')}</Text>
+                ) : (
+                  games.map((game, index) => (
+                    <Pressable
+                      key={game.id}
+                      style={[styles.option, index < games.length - 1 && styles.optionBorder]}
+                      onPress={() => {
+                        setSelectedGame(game);
+                        setIsGamePickerOpen(false);
+                      }}
+                    >
+                      <Text style={styles.optionText}>{game.name}</Text>
+                    </Pressable>
+                  ))
+                )}
+              </GlassCard>
+            ) : null}
+          </View>
 
-          <FieldLabel text={t('descricao_opcional')} />
-          <TextInput
-            style={[styles.input, styles.descriptionInput]}
+          <Field
+            label={t('descricao_opcional')}
             value={description}
             onChangeText={setDescription}
             placeholder={t('descricao_placeholder')}
-            placeholderTextColor="#8588b3"
             multiline
+            textAlignVertical="top"
+            style={styles.descriptionBox}
+            containerStyle={styles.spaced}
           />
 
-          <FieldLabel text={t('imagem_do_deck')} />
-          <Pressable style={styles.coverPicker} onPress={pickCoverImage}>
-            {coverImage ? (
-              <Image source={{ uri: coverImage.uri }} style={styles.coverPreview} resizeMode="cover" />
-            ) : (
-              <Text style={styles.coverPickerText}>{t('selecionar_imagem_galeria')}</Text>
-            )}
-          </Pressable>
+          <View style={styles.spaced}>
+            <Text style={styles.label}>{t('imagem_do_deck')}</Text>
+            <Pressable
+              style={styles.coverPicker}
+              onPress={pickCoverImage}
+              accessibilityRole="button"
+              accessibilityLabel={t('selecionar_imagem_galeria')}
+            >
+              {coverImage ? (
+                <Image source={{ uri: coverImage.uri }} style={styles.coverPreview} resizeMode="cover" />
+              ) : (
+                <Text style={styles.coverPickerText}>{t('selecionar_imagem_galeria')}</Text>
+              )}
+            </Pressable>
+          </View>
 
-          <Text style={styles.sectionTitle}>{t('cartas_no_deck')}</Text>
-          <Pressable onPress={() => router.push('/selecionar-carta')}>
-            <Text style={styles.emptyCards}>{t('adicionar_cartas')}</Text>
-          </Pressable>
+          <SectionLabel style={styles.section}>{t('cartas_no_deck')}</SectionLabel>
+          <Button
+            label={isSaving ? t('carregando') : t('adicionar_cartas')}
+            icon="+"
+            variant="outline"
+            full
+            disabled={isSaving || isDeleting || isLoading || isLoadingDeck}
+            onPress={handleAddCards}
+          />
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <Pressable
-            style={[styles.createButton, isSaving && styles.disabledButton]}
+          <Button
+            label={isSaving ? t('carregando') : isEditing ? t('salvar_alteracoes') : t('criar_deck')}
             onPress={handleCreateDeck}
             disabled={isSaving || isDeleting}
-          >
-            <Text style={styles.createButtonText}>
-            {isSaving ? t('carregando') : isEditing ? t('salvar_alteracoes') : t('criar_deck')}
-            </Text>
-          </Pressable>
+            full
+            style={styles.submit}
+          />
 
           {isEditing ? (
-            <Pressable
-              style={[styles.deleteButton, isDeleting && styles.disabledButton]}
+            <Button
+              label={isDeleting ? t('carregando') : t('excluir_deck')}
+              variant="danger"
               onPress={handleDeleteDeck}
               disabled={isSaving || isDeleting}
-            >
-              <Text style={styles.deleteButtonText}>
-                {isDeleting ? t('carregando') : t('excluir_deck')}
-              </Text>
-            </Pressable>
+              full
+              style={styles.delete}
+            />
           ) : null}
         </ScrollView>
-      </View>
-    </SafeAreaView>
+      </KeyboardAvoidingView>
+    </Screen>
   );
 }
 
-function FieldLabel({ text }) {
-  return <Text style={styles.fieldLabel}>{text.toUpperCase()}</Text>;
-}
-
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#101126' },
-  screen: { flex: 1, backgroundColor: '#101126' },
-  topBar: {
-    height: 66,
-    paddingHorizontal: 14,
+  screen: { flex: 1 },
+  content: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xl,
+  },
+  spaced: { marginTop: spacing.md },
+  label: {
+    ...type.overline,
+    color: colors.textSecondary,
+    marginBottom: spacing.xxs,
+    marginLeft: spacing.xxs,
+  },
+  select: {
+    height: sizes.field,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderColor: '#3767d9',
-    borderStyle: 'dotted',
+    borderRadius: radii.md,
+    backgroundColor: colors.glass,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  backButton: {
-    width: 28,
-    height: 28,
-    borderRadius: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#292d62',
-    marginRight: 10,
+  selectOpen: {
+    borderColor: colors.gold,
+    backgroundColor: colors.glassElevated,
   },
-  backIcon: { color: '#ffffff', fontSize: 24, lineHeight: 22 },
-  title: { flex: 1, color: '#ffffff', fontSize: 15, fontWeight: '800' },
-  cancelText: { color: '#8588b3', fontSize: 10 },
-  content: { padding: 18, paddingBottom: 36 },
-  fieldLabel: { color: '#ffffff', fontSize: 9, fontWeight: '700', marginTop: 16, marginBottom: 7 },
-  input: {
-    height: 44,
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    color: '#ffffff',
-    backgroundColor: '#292d62',
-    fontSize: 11,
+  selectText: { flex: 1, ...type.bodyMd, color: colors.textPrimary },
+  placeholder: { color: colors.textMuted },
+  chevron: { color: colors.textSecondary, fontSize: 17 },
+  gameOptions: {
+    marginTop: spacing.xxs,
+    padding: 0,
+    overflow: 'hidden',
   },
-  descriptionInput: { height: 62, paddingTop: 14, textAlignVertical: 'top' },
+  option: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  optionBorder: { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
+  optionText: { ...type.bodyMd, color: colors.textPrimary },
+  optionEmpty: {
+    ...type.bodyMd,
+    color: colors.textMuted,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  descriptionBox: { height: 96 },
   coverPicker: {
     height: 150,
-    borderRadius: 16,
+    borderRadius: radii.md,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#292d62',
+    backgroundColor: colors.glass,
     borderWidth: 1,
-    borderColor: '#686bff',
+    borderColor: colors.borderStrong,
     borderStyle: 'dashed',
   },
   coverPreview: { width: '100%', height: '100%' },
-  coverPickerText: { color: '#ddddE5', fontSize: 11 },
-  select: {
-    height: 44,
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#292d62',
-  },
-  selectText: { flex: 1, color: '#ffffff', fontSize: 11 },
-  placeholder: { color: '#8588b3' },
-  chevron: { color: '#8588b3', fontSize: 17 },
-  gameOptions: { marginTop: 5, borderRadius: 12, overflow: 'hidden', backgroundColor: '#292d62' },
-  option: { paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#383e7b' },
-  optionText: { color: '#ffffff', fontSize: 11 },
-  sectionTitle: { color: '#ffffff', fontSize: 12, fontWeight: '800', marginTop: 22, marginBottom: 10 },
-  emptyCards: {
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1,
-    borderColor: '#686bff',
-    color: '#ddddE5',
+  coverPickerText: { ...type.bodyMd, color: colors.textMuted },
+  section: { marginTop: spacing.lg },
+  errorText: {
+    ...type.bodySm,
+    color: colors.danger,
     textAlign: 'center',
-    paddingTop: 12,
-    fontSize: 11,
+    marginTop: spacing.md,
   },
-  errorText: { color: '#ff8f9c', fontSize: 11, textAlign: 'center', marginTop: 16 },
-  createButton: {
-    height: 42,
-    borderRadius: 22,
-    marginTop: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#625ff0',
-  },
-  createButtonText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
-  deleteButton: {
-    height: 42,
-    borderRadius: 22,
-    marginTop: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#ff6878',
-  },
-  deleteButtonText: { color: '#ff8f9c', fontSize: 12, fontWeight: '800' },
-  disabledButton: { opacity: 0.6 },
+  submit: { marginTop: spacing.lg },
+  delete: { marginTop: spacing.sm },
 });

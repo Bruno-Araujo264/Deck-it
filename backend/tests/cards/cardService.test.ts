@@ -48,6 +48,31 @@ describe('CardService - Testes Unitários', () => {
         },
       });
     });
+
+    it('deve combinar filtros textuais com o jogo selecionado', async () => {
+      mockedPrisma.card.findMany.mockResolvedValue([]);
+      mockedPrisma.card.count.mockResolvedValue(0);
+
+      await cardService.getCards({
+        gameId: 8,
+        rarity: 'Ultra',
+        setCode: 'LOB',
+        cardType: 'Monster',
+        collectorNumber: '001',
+      });
+
+      const expectedWhere = {
+        gameId: 8,
+        rarity: { contains: 'Ultra' },
+        setCode: { contains: 'LOB' },
+        cardType: { contains: 'Monster' },
+        collectorNumber: { contains: '001' },
+      };
+      expect(mockedPrisma.card.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expectedWhere }),
+      );
+      expect(mockedPrisma.card.count).toHaveBeenCalledWith({ where: expectedWhere });
+    });
   });
 
   describe('getCardByExternalId', () => {

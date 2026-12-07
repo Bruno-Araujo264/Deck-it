@@ -68,7 +68,7 @@ describe('PriceController - Testes Unitários', () => {
 
       await priceController.getDeckValuation(mockRequest as AuthRequest, mockResponse as Response);
 
-      expect(PriceService.prototype.getDeckValuation).toHaveBeenCalledWith(1, 1, 'normal');
+      expect(PriceService.prototype.getDeckValuation).toHaveBeenCalledWith(1, 1, undefined);
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(responseObject.body).toEqual(mockValuation);
     });
