@@ -126,6 +126,10 @@ export async function getDeckItems(deckId) {
   return request(`/decks/${deckId}/items`);
 }
 
+export async function getDeckValuation(deckId) {
+  return request(`/decks/${encodeURIComponent(deckId)}/valuation`);
+}
+
 export async function getCards({ name, gameId, page = 1, limit = 30 } = {}) {
   const params = new URLSearchParams({
     page: String(page),

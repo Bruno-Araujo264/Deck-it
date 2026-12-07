@@ -5,9 +5,8 @@ import { colors, fonts, radii, shadows, sizes, type } from '../../theme';
 
 const tabIcons = {
   home: '⌂',
-  buscar: '⌕',
+  decks_buscar: '⌕',
   adicionar: '+',
-  decks: '□',
   perfil: '♙',
 };
 
@@ -15,6 +14,7 @@ const tabIcons = {
 const PRIMARY_TAB = 'adicionar';
 
 export default function GroupLayout() {
+  const { t } = useTranslation();
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -36,9 +36,8 @@ export default function GroupLayout() {
       })}
     >
       <Tabs.Screen name="home" options={{ title: t('inicio') }} />
-      <Tabs.Screen name="buscar" options={{ title: t('buscar') }} />
+      <Tabs.Screen name="decks_buscar" options={{ title: t('decks_buscar') }} />
       <Tabs.Screen name="adicionar" options={{ title: t('adicionar') }} />
-      <Tabs.Screen name="decks" options={{ title: t('decks') }} />
       <Tabs.Screen name="perfil" options={{ title: t('perfil') }} />
     </Tabs>
   );

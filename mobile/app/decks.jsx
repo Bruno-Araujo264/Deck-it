@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { getDeckItems } from '../../api/client';
+import { getDeckItems, getDeckValuation } from '../api/client';
 import {
   AppHeader,
   IconButton,
@@ -10,19 +10,22 @@ import {
   SearchField,
   SectionLabel,
   StatBox,
-} from '../../components';
-import { colors, radii, shadows, spacing, type } from '../../theme';
+} from '../components';
+import { colors, radii, shadows, spacing, type } from '../theme';
 
 export default function Decks() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { source, deckId: rawDeckId } = useLocalSearchParams();
   const deckId = Array.isArray(rawDeckId) ? rawDeckId[0] : rawDeckId;
   const [deck, setDeck] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [valuation, setValuation] = useState(null);
+  const [isValuationLoading, setIsValuationLoading] = useState(true);
+  const [valuationError, setValuationError] = useState('');
 
   function goBack() {
-    const previousRoute = source === 'buscar' ? '/buscar' : source === 'adicionar' ? '/adicionar' : '/home';
+    const previousRoute = source === 'buscar' ? '/decks_buscar' : source === 'adicionar' ? '/adicionar' : '/home';
     router.replace(previousRoute);
   }
 
@@ -59,8 +62,60 @@ export default function Decks() {
     };
   }, [deckId, t]);
 
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadValuation() {
+      setIsValuationLoading(true);
+      setValuationError('');
+      setValuation(null);
+
+      if (!/^\d+$/.test(String(deckId ?? ''))) {
+        setIsValuationLoading(false);
+        return;
+      }
+
+      try {
+        const valuationData = await getDeckValuation(deckId);
+        if (isMounted) {
+          setValuation(valuationData);
+        }
+      } catch (requestError) {
+        if (isMounted) {
+          setValuationError(requestError.message);
+        }
+      } finally {
+        if (isMounted) {
+          setIsValuationLoading(false);
+        }
+      }
+    }
+
+    loadValuation();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [deckId]);
+
   const cards = deck?.items ?? [];
   const totalCards = cards.reduce((total, item) => total + (item.quantity ?? 0), 0);
+  const language = i18n.resolvedLanguage ?? i18n.language;
+  const isPortuguese = language.toLowerCase().startsWith('pt');
+  const currency = isPortuguese ? 'BRL' : 'USD';
+  const estimatedValue = isPortuguese
+    ? valuation?.totalEstimatedValue
+    : valuation?.totalEstimatedValueUsd;
+  const valuationValue = isValuationLoading
+    ? '…'
+    : valuationError
+      ? '—'
+      : estimatedValue == null
+        ? t('sem_preco')
+        : new Intl.NumberFormat(isPortuguese ? 'pt-BR' : language, {
+          style: 'currency',
+          currency,
+        }).format(estimatedValue);
 
   return (
     <Screen>
@@ -88,6 +143,15 @@ export default function Decks() {
           <StatBox label={t('cartas')} value={totalCards} />
           <StatBox label={t('jogo')} value={deck?.game?.name ?? '-'} color={colors.mtg} />
         </View>
+        <View style={styles.valuationSummary}>
+          <StatBox label={t('valor_estimado')} value={valuationValue} />
+        </View>
+        {valuationError ? <Text style={styles.valuationError}>{valuationError}</Text> : null}
+        {valuation?.unavailableCards > 0 ? (
+          <Text style={styles.valuationNote}>
+            {t('valor_estimado_parcial', { count: valuation.unavailableCards })}
+          </Text>
+        ) : null}
 
         <SearchField
           placeholder={t('buscar_cartas')}
@@ -160,6 +224,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
     marginHorizontal: spacing.gutter,
+  },
+  valuationSummary: {
+    marginHorizontal: spacing.gutter,
+    marginTop: spacing.sm,
+  },
+  valuationError: {
+    ...type.bodySm,
+    color: colors.danger,
+    marginHorizontal: spacing.gutter,
+    marginTop: spacing.xs,
+  },
+  valuationNote: {
+    ...type.labelSm,
+    color: colors.textMuted,
+    marginHorizontal: spacing.gutter,
+    marginTop: spacing.xs,
   },
   search: { marginHorizontal: spacing.gutter, marginTop: spacing.md },
   cardsLabel: { marginHorizontal: spacing.gutter, marginTop: spacing.lg },

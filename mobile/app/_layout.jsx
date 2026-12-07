@@ -42,6 +42,7 @@ export default function RootLayout() {
         <Stack.Screen name="esqueci-senha" />
         <Stack.Screen name="redefinir-senha" />
         <Stack.Screen name="(agrupamento)" />
+        <Stack.Screen name="decks" />
         <Stack.Screen name="carta" />
         <Stack.Screen name="criar-deck" />
         <Stack.Screen name="selecionar-carta" />

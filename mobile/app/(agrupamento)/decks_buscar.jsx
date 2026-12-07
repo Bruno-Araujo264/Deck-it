@@ -66,14 +66,18 @@ export default function Buscar() {
               })}
             >
               <View style={styles.imageFrame}>
-                <Image source={deck.image} style={styles.deckImage} resizeMode="cover" />
+                {deck.imageData ? (
+                  <Image source={{ uri: deck.imageData }} style={styles.deckImage} resizeMode="cover" />
+                ) : (
+                  <Text style={styles.imageLabel}>IMAGE</Text>
+                )}
                 <View pointerEvents="none" style={styles.imageVeil} />
               </View>
               <Text style={styles.deckName} numberOfLines={1}>{deck.name}</Text>
               <Text style={styles.cardCount}>
-                {deck.cards}
+                {deck._count?.items ?? 0}
                 {' '}
-                {t(deck.cards === 1 ? 'carta' : 'cartas').toLowerCase()}
+                {t((deck._count?.items ?? 0) === 1 ? 'carta' : 'cartas').toLowerCase()}
               </Text>
             </GlassCard>
           ))}
@@ -105,6 +109,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   deckImage: { width: '100%', height: '100%' },
+  imageLabel: { ...type.labelSm, fontSize: 8, opacity: 0.8, color: colors.textMuted },
   imageVeil: {
     ...StyleSheet.absoluteFill,
     borderRadius: radii.md,
