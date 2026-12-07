@@ -26,6 +26,7 @@ model User {
   id              Int       @id @default(autoincrement())
   email           String    @unique @db.VarChar(255)
   passwordHash    String?   @map("password_hash") @db.VarChar(255)
+  passwordResetTokens PasswordResetToken[]
   nickname        String?   @db.VarChar(50) // <--- Adicionado (opcional ou obrigatório, você decide)
   cpf             String?   @unique @db.VarChar(14) // <--- Adicionado (único, se aplicável)
   avatarUrl       String?   @map("avatar_url") @db.VarChar(500)
@@ -42,12 +43,36 @@ model User {
   @@map("users")
 }
 
+model PasswordResetToken {
+  tokenHash String @id @map("token_hash") @db.Char(64)
+  verificationId String? @unique @map("verification_id") @db.Char(64)
+  attempts Int @default(0)
+  userId Int @unique @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model RegistrationVerification {
+  id String @id @db.Char(64)
+  email String @unique @db.VarChar(255)
+  codeHash String @map("code_hash") @db.Char(64)
+  expiresAt DateTime @map("expires_at")
+  attempts Int @default(0)
+
+  @@index([expiresAt])
+  @@map("registration_verifications")
+}
+
 /// Um Deck ou Pasta nomeada do usuário para um jogo específico
 model UserDeck {
   id        Int      @id @default(autoincrement())
   userId    Int      @map("user_id")
   gameId    Int      @map("game_id")
   name      String   @db.VarChar(100) // Ex: "Deck Competitivo Pauper", "Para Troca"
+  imageData String?  @map("image_data") @db.LongText
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

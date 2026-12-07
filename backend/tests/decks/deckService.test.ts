@@ -72,8 +72,26 @@ describe('DeckService - Testes Unitários Completo', () => {
       expect(mockedPrisma.userDeck.update).toHaveBeenCalledWith({
         where: { id: 10 },
         data: { name: 'Novo Nome' },
+        include: { game: { select: { name: true, slug: true } } },
       });
       expect(result).toHaveProperty('name', 'Novo Nome');
+    });
+
+    it('atualiza jogo e imagem quando informados e inclui os dados do jogo', async () => {
+      const imageData = 'data:image/png;base64,aW1hZ2Vt';
+      mockedPrisma.userDeck.findFirst.mockResolvedValue({ id: 10, userId: 1, gameId: 1 });
+      mockedPrisma.game.findUnique.mockResolvedValue({ id: 2, name: 'Pokémon', slug: 'pokemon' });
+      mockedPrisma.userDeck.update.mockResolvedValue({ id: 10, name: 'Novo Nome', gameId: 2, imageData, game: { name: 'Pokémon', slug: 'pokemon' } });
+
+      const result = await deckService.updateDeck(1, 10, 'Novo Nome', 2, imageData);
+
+      expect(mockedPrisma.game.findUnique).toHaveBeenCalledWith({ where: { id: 2 } });
+      expect(mockedPrisma.userDeck.update).toHaveBeenCalledWith({
+        where: { id: 10 },
+        data: { name: 'Novo Nome', gameId: 2, imageData },
+        include: { game: { select: { name: true, slug: true } } },
+      });
+      expect(result.game).toEqual({ name: 'Pokémon', slug: 'pokemon' });
     });
 
     it('[Caminho de Erro] deve lançar erro ao tentar atualizar deck inexistente ou de outro usuário', async () => {

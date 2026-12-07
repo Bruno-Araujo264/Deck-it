@@ -1,0 +1,43 @@
+info:
+  name: Redefinir Senha
+  type: http
+  seq: 32
+http:
+  method: POST
+  url: '{{base_url}}/auth/reset-password'
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "verificationId": "{{recovery_verification_id}}",
+        "code": "{{recovery_code}}",
+        "password": "{{new_password}}",
+        "passwordConfirmation": "{{new_password}}"
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Redefinição não autentica automaticamente", function () {
+          expect(res.getBody()).not.to.have.property("token");
+          expect(res.getBody().message).to.be.a("string");
+        });
+    - type: tests
+      code: |
+        test("Status esperado: 200", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+settings:
+  encodeUrl: true
+  timeout: 30000
+  followRedirects: true
+  maxRedirects: 5
+docs: >-
+  Execute após Esqueci Minha Senha e preencha recovery_code com os seis dígitos do email, preservando zeros à
+  esquerda. A senha deve ter no mínimo 6 caracteres. O código é consumido no sucesso. Não é necessário link,
+  domínio ou PASSWORD_RESET_URL.
