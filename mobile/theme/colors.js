@@ -89,6 +89,7 @@ export const gameColors = {
   mtg: colors.mtg,
   pokemon: colors.pokemon,
   'pokémon': colors.pokemon,
+  ygo: colors.yugioh,
   yugioh: colors.yugioh,
   'yu-gi-oh': colors.yugioh,
   'yu-gi-oh!': colors.yugioh,

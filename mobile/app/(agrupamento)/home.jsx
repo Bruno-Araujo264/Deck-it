@@ -227,7 +227,7 @@ function getGameIcon(slug = '') {
 	const icons = {
 		magic: '✣',
 		pokemon: '☆',
-		'yu-gi-oh': '◈',
+		ygo: '◈',
 		lorcana: '✤',
 	};
 

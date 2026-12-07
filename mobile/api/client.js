@@ -130,15 +130,33 @@ export async function getDeckValuation(deckId) {
   return request(`/decks/${encodeURIComponent(deckId)}/valuation`);
 }
 
-export async function getCards({ name, gameId, page = 1, limit = 30 } = {}) {
+export async function getCards({
+  name,
+  gameId,
+  rarity,
+  setCode,
+  cardType,
+  collectorNumber,
+  page = 1,
+  limit = 30,
+} = {}) {
   const params = new URLSearchParams({
     page: String(page),
     limit: String(limit),
   });
 
-  if (name?.trim()) {
-    params.set('name', name.trim());
+  for (const [key, value] of Object.entries({
+    name,
+    rarity,
+    setCode,
+    cardType,
+    collectorNumber,
+  })) {
+    if (value?.trim()) {
+      params.set(key, value.trim());
+    }
   }
+
   if (gameId) {
     params.set('gameId', String(gameId));
   }
